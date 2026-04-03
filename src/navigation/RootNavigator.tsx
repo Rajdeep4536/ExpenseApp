@@ -37,11 +37,11 @@ export function RootNavigator() {
     return (
         <NavigationContainer>
             {appState === 'splash' && <SplashScreen onFinish={handleSplashFinish} />}
-            
+
             {appState === 'onboarding' && (
                 <OnboardingScreen onComplete={handleOnboardingComplete} />
             )}
-            
+
             {appState === 'auth' && (
                 <View style={styles.container}>
                     {phoneNumber ? (
@@ -55,7 +55,7 @@ export function RootNavigator() {
                     )}
                 </View>
             )}
-            
+
             {appState === 'app' && <AppNavigator />}
         </NavigationContainer>
     );

@@ -1,4 +1,4 @@
-import React, {PropsWithChildren} from 'react';
+import React, { PropsWithChildren } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -6,14 +6,14 @@ import {
   StyleSheet,
   ViewStyle,
 } from 'react-native';
-import {SafeAreaView} from 'react-native-safe-area-context';
-import {useTheme} from '../theme/ThemeContext';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTheme } from '../theme/ThemeContext';
 
 type Props = PropsWithChildren<{
   contentStyle?: ViewStyle;
 }>;
 
-export function ScreenContainer({children, contentStyle}: Props) {
+export function ScreenContainer({ children, contentStyle }: Props) {
   const { theme } = useTheme();
 
   return (

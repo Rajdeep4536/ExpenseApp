@@ -7,7 +7,7 @@ import ReactTestRenderer from 'react-test-renderer';
 
 jest.mock('../src/navigation/AppNavigator', () => {
   const React = require('react');
-  const {Text} = require('react-native');
+  const { Text } = require('react-native');
 
   return {
     AppNavigator: () => React.createElement(Text, null, 'ExpenseApp'),
