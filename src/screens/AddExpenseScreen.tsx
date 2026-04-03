@@ -1,16 +1,16 @@
-import React, {useMemo, useState} from 'react';
-import {useNavigation} from '@react-navigation/native';
-import {Pressable, StyleSheet, Text, TextInput, View} from 'react-native';
-import {AnimatedScreen} from '../components/AnimatedScreen';
-import {AppCard} from '../components/AppCard';
-import {CategoryChip} from '../components/CategoryChip';
-import {PrimaryButton} from '../components/PrimaryButton';
-import {ScreenContainer} from '../components/ScreenContainer';
-import {SectionHeader} from '../components/SectionHeader';
-import {CheckIcon, CloseIcon} from '../components/icons/AppIcons';
-import {expenseCategories} from '../data/mockData';
-import {colors} from '../theme/colors';
-import {radius, spacing} from '../theme/theme';
+import React, { useMemo, useState } from 'react';
+import { useNavigation } from '@react-navigation/native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AnimatedScreen } from '../components/AnimatedScreen';
+import { AppCard } from '../components/AppCard';
+import { CategoryChip } from '../components/CategoryChip';
+import { PrimaryButton } from '../components/PrimaryButton';
+import { ScreenContainer } from '../components/ScreenContainer';
+import { SectionHeader } from '../components/SectionHeader';
+import { CheckIcon, CloseIcon } from '../components/icons/AppIcons';
+import { expenseCategories } from '../data/mockData';
+import { colors } from '../theme/colors';
+import { radius, spacing } from '../theme/theme';
 
 export function AddExpenseScreen() {
   const navigation = useNavigation<any>();
@@ -48,7 +48,7 @@ export function AddExpenseScreen() {
           </View>
           <Pressable
             onPress={() => navigation.navigate('Home' as never)}
-            style={({pressed}) => [styles.closeButton, pressed && styles.closeButtonPressed]}>
+            style={({ pressed }) => [styles.closeButton, pressed && styles.closeButtonPressed]}>
             <CloseIcon color={colors.accentForeground} size={18} />
           </Pressable>
         </View>
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
   },
   closeButtonPressed: {
     opacity: 0.8,
-    transform: [{scale: 0.97}],
+    transform: [{ scale: 0.97 }],
   },
   amountCard: {
     padding: spacing.xxl,

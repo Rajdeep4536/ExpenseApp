@@ -1,10 +1,10 @@
-import React, {useEffect, useRef} from 'react';
-import {Animated, StyleSheet, Text, View} from 'react-native';
-import {BottomTabBarProps} from '@react-navigation/bottom-tabs';
-import {colors} from '../theme/colors';
-import {radius, shadows} from '../theme/theme';
-import {ChartIcon, HomeIcon, PlusIcon, UsersIcon, UserIcon} from '../components/icons/AppIcons';
-import {PressableScale} from '../components/PressableScale';
+import React, { useEffect, useRef } from 'react';
+import { Animated, StyleSheet, Text, View } from 'react-native';
+import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import { colors } from '../theme/colors';
+import { radius, shadows } from '../theme/theme';
+import { ChartIcon, HomeIcon, PlusIcon, UsersIcon, UserIcon } from '../components/icons/AppIcons';
+import { PressableScale } from '../components/PressableScale';
 
 const icons = {
   Home: HomeIcon,
@@ -71,7 +71,7 @@ function TabItem({
   );
 }
 
-export function CustomTabBar({navigation, state}: BottomTabBarProps) {
+export function CustomTabBar({ navigation, state }: BottomTabBarProps) {
   return (
     <View style={styles.container}>
       <View style={[styles.tabBar, shadows.card]}>

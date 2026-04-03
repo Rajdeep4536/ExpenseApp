@@ -1,14 +1,14 @@
 import React from 'react';
-import {StyleSheet, Text, View} from 'react-native';
-import {AnimatedScreen} from '../components/AnimatedScreen';
-import {AppCard} from '../components/AppCard';
-import {BarChart} from '../components/BarChart';
-import {DonutChart} from '../components/DonutChart';
-import {ScreenContainer} from '../components/ScreenContainer';
-import {CalendarIcon, TrendingDownIcon, TrendingUpIcon} from '../components/icons/AppIcons';
-import {categoryBreakdown, monthlySpending} from '../data/mockData';
-import {colors} from '../theme/colors';
-import {spacing, radius} from '../theme/theme';
+import { StyleSheet, Text, View } from 'react-native';
+import { AnimatedScreen } from '../components/AnimatedScreen';
+import { AppCard } from '../components/AppCard';
+import { BarChart } from '../components/BarChart';
+import { DonutChart } from '../components/DonutChart';
+import { ScreenContainer } from '../components/ScreenContainer';
+import { CalendarIcon, TrendingDownIcon, TrendingUpIcon } from '../components/icons/AppIcons';
+import { categoryBreakdown, monthlySpending } from '../data/mockData';
+import { colors } from '../theme/colors';
+import { spacing, radius } from '../theme/theme';
 
 export function InsightsScreen() {
   return (
@@ -25,7 +25,7 @@ export function InsightsScreen() {
               <TrendingDownIcon color={colors.success} size={16} />
               <Text style={styles.statLabel}>vs Last Month</Text>
             </View>
-            <Text style={[styles.statValue, {color: colors.success}]}>-12%</Text>
+            <Text style={[styles.statValue, { color: colors.success }]}>-12%</Text>
             <Text style={styles.statHint}>You saved ₹1,550</Text>
           </AppCard>
 

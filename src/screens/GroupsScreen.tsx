@@ -1,15 +1,15 @@
 import React from 'react';
-import {StyleSheet, Text, View} from 'react-native';
-import {AnimatedScreen} from '../components/AnimatedScreen';
-import {AppCard} from '../components/AppCard';
-import {GroupCard} from '../components/GroupCard';
-import {ScreenContainer} from '../components/ScreenContainer';
-import {SectionHeader} from '../components/SectionHeader';
-import {StatCard} from '../components/StatCard';
-import {PlusIcon} from '../components/icons/AppIcons';
-import {groups} from '../data/mockData';
-import {colors} from '../theme/colors';
-import {radius, shadows, spacing} from '../theme/theme';
+import { StyleSheet, Text, View } from 'react-native';
+import { AnimatedScreen } from '../components/AnimatedScreen';
+import { AppCard } from '../components/AppCard';
+import { GroupCard } from '../components/GroupCard';
+import { ScreenContainer } from '../components/ScreenContainer';
+import { SectionHeader } from '../components/SectionHeader';
+import { StatCard } from '../components/StatCard';
+import { PlusIcon } from '../components/icons/AppIcons';
+import { groups } from '../data/mockData';
+import { colors } from '../theme/colors';
+import { radius, shadows, spacing } from '../theme/theme';
 
 export function GroupsScreen() {
   return (

@@ -1,8 +1,9 @@
-# ExpenseApp Setup & Development Guide
+# SpendWise Setup & Development Guide
 
 ## 🚀 Quick Start
 
 ### Prerequisites
+
 - Node.js >= 22.11.0
 - React Native CLI
 - Android Studio (for Android development) or Xcode (for iOS development)
@@ -12,7 +13,7 @@
 
 ```bash
 # Clone or navigate to the project directory
-cd ExpenseApp
+cd SpendWise
 
 # Install dependencies
 npm install
@@ -35,7 +36,7 @@ npm run ios
 ## 📁 Project Structure
 
 ```
-ExpenseApp/
+SpendWise/
 ├── src/
 │   ├── components/              # Reusable UI components
 │   │   ├── AnimatedScreen.tsx
@@ -101,66 +102,71 @@ ExpenseApp/
 ### Using the Theme System
 
 #### Colors
+
 ```typescript
 import { colors } from './src/theme/colors';
 
 // Light mode
-colors.primary        // #1C6CFF
-colors.background     // #F7F7FB
-colors.text          // #101828
-colors.success       // #12B76A
-colors.danger        // #F04438
+colors.primary; // #1C6CFF
+colors.background; // #F7F7FB
+colors.text; // #101828
+colors.success; // #12B76A
+colors.danger; // #F04438
 
 // Dark mode variants available
-colors.primaryDark
-colors.backgroundDark
-colors.textDark
+colors.primaryDark;
+colors.backgroundDark;
+colors.textDark;
 ```
 
 #### Spacing
+
 ```typescript
 import { spacing } from './src/theme/theme';
 
-spacing.xs      // 4px
-spacing.sm      // 8px
-spacing.md      // 12px
-spacing.lg      // 16px
-spacing.xl      // 20px
-spacing.xxl     // 24px
-spacing.xxxl    // 32px
+spacing.xs; // 4px
+spacing.sm; // 8px
+spacing.md; // 12px
+spacing.lg; // 16px
+spacing.xl; // 20px
+spacing.xxl; // 24px
+spacing.xxxl; // 32px
 ```
 
 #### Border Radius
+
 ```typescript
 import { radius } from './src/theme/theme';
 
-radius.sm       // 8px
-radius.md       // 12px
-radius.lg       // 16px
-radius.xl       // 20px
-radius.xxl      // 24px
-radius.pill     // 999px
+radius.sm; // 8px
+radius.md; // 12px
+radius.lg; // 16px
+radius.xl; // 20px
+radius.xxl; // 24px
+radius.pill; // 999px
 ```
 
 #### Shadows
+
 ```typescript
 import { shadows } from './src/theme/theme';
 
-shadows.card        // Soft shadow for cards
-shadows.floating    // Elevated shadow
-shadows.medium      // Medium elevation
+shadows.card; // Soft shadow for cards
+shadows.floating; // Elevated shadow
+shadows.medium; // Medium elevation
 ```
 
 #### Typography
+
 ```typescript
 import { typography } from './src/theme/theme';
 
-typography.h1       // 32px, bold
-typography.h2       // 28px, bold
-typography.h3       // 24px, semi-bold
-typography.body1    // 16px, regular
-typography.body2    // 14px, regular
-typography.caption  // 12px, regular
+typography.h1; // 32px, bold
+typography.h2; // 28px, bold
+typography.h3; // 24px, semi-bold
+typography.body1; // 16px, regular
+typography.body2; // 14px, regular
+typography.caption; // 12px, regular
 ```
 
 ---
@@ -168,6 +174,7 @@ typography.caption  // 12px, regular
 ## 🔄 Navigation Flow
 
 ### App State Machine
+
 The app uses a state-based navigation system managed by `RootNavigator.tsx`:
 
 ```
@@ -226,6 +233,7 @@ const styles = StyleSheet.create({
 ```
 
 ### Adding a Tab
+
 1. Create screen component in `src/screens/`
 2. Add to `RootTabParamList` in `src/navigation/AppNavigator.tsx`
 3. Add icon to `AppIcons.tsx` if needed
@@ -237,16 +245,19 @@ const styles = StyleSheet.create({
 ## 🧪 Testing
 
 ### Run Tests
+
 ```bash
 npm test
 ```
 
 ### Run Linter
+
 ```bash
 npm run lint
 ```
 
 ### Type Check
+
 ```bash
 npx tsc --noEmit
 ```
@@ -256,6 +267,7 @@ npx tsc --noEmit
 ## 📝 Development Workflow
 
 ### Creating Components
+
 1. Use functional components with TypeScript
 2. Define prop types explicitly
 3. Use design system tokens (colors, spacing, radius)
@@ -263,6 +275,7 @@ npx tsc --noEmit
 5. Keep components focused and reusable
 
 ### Naming Conventions
+
 - **Components**: PascalCase (e.g., `MyComponent.tsx`)
 - **Screens**: PascalCase ending with "Screen" (e.g., `HomeScreen.tsx`)
 - **Hooks**: camelCase starting with "use" (e.g., `useNavigation`)
@@ -270,6 +283,7 @@ npx tsc --noEmit
 - **Constants**: UPPER_SNAKE_CASE (e.g., `MAX_ATTEMPTS`)
 
 ### Code Style
+
 - Use TypeScript strict mode
 - Prefer functional components
 - Use React hooks
@@ -281,16 +295,19 @@ npx tsc --noEmit
 ## 🐛 Debugging
 
 ### Enable React Native Debugger
+
 ```bash
 # During development
 npm start
 ```
 
 Then open React Native Debugger:
+
 - Android: `Ctrl+M` (or `Cmd+M` on Mac)
 - iOS: `Cmd+D`
 
 ### View Logs
+
 ```bash
 # Watch logs from device/emulator
 npx react-native log-android
@@ -303,6 +320,7 @@ npx react-native log-ios
 ## 📱 Building for Release
 
 ### Android Release Build
+
 ```bash
 # Build APK
 ./gradlew assembleRelease
@@ -312,10 +330,11 @@ npx react-native log-ios
 ```
 
 ### iOS Release Build
+
 ```bash
 # Build using Xcode or
-xcodebuild -workspace ios/ExpenseApp.xcworkspace \
-           -scheme ExpenseApp \
+xcodebuild -workspace ios/SpendWise.xcworkspace \
+           -scheme SpendWise \
            -configuration Release
 ```
 
@@ -324,6 +343,7 @@ xcodebuild -workspace ios/ExpenseApp.xcworkspace \
 ## 🔐 Environment Variables
 
 Create a `.env` file in the root directory (not tracked by git):
+
 ```
 API_BASE_URL=https://api.example.com
 GOOGLE_CLIENT_ID=your-google-client-id
@@ -354,6 +374,7 @@ GOOGLE_CLIENT_ID=your-google-client-id
 ## 📞 Support
 
 For issues or questions:
+
 1. Check existing issues on GitHub
 2. Search the React Native documentation
 3. Post in React Native community forums

@@ -1,10 +1,11 @@
-# ExpenseApp - UI/UX Design Guide
+# SpendWise - UI/UX Design Guide
 
 ## 🎨 Visual Design System
 
 ### Color Palette
 
 #### Primary Colors
+
 ```
 Primary Blue: #1C6CFF
   - Used for: Buttons, primary CTAs, highlights, balance cards
@@ -17,33 +18,36 @@ Background: #F7F7FB
 ```
 
 #### Status Colors
+
 ```
 Success: #12B76A
   - Used for: Positive values, confirmations, earnings
-  
+
 Danger: #F04438
   - Used for: Warnings, debts, negative actions
-  
+
 Warning: #F59E0B
   - Used for: Cautions, alerts, attention-needed items
 ```
 
 #### Neutral Colors
+
 ```
 Text Primary: #101828
   - Main text color
   - Headers and body text
-  
+
 Text Muted: #667085
   - Secondary text
   - Labels, hints
-  
+
 Text Soft: #98A2B3
   - Tertiary text
   - Disabled states
 ```
 
 #### Chart Colors
+
 ```
 Chart 1: #6366F1 (Indigo)
 Chart 2: #14B8A6 (Teal)
@@ -57,6 +61,7 @@ Chart 5: #64748B (Slate)
 ## 📐 Spacing Guidelines
 
 ### 8px Grid System
+
 All spacing values are multiples of 8px:
 
 ```
@@ -70,6 +75,7 @@ All spacing values are multiples of 8px:
 ```
 
 ### Application Examples
+
 - **Horizontal padding**: Usually `spacing.lg` (16px)
 - **Vertical padding**: Usually `spacing.xl` (20px)
 - **Gap between items**: Usually `spacing.md` (12px)
@@ -80,12 +86,14 @@ All spacing values are multiples of 8px:
 ## 🎯 Typography
 
 ### Font Weights
+
 - Regular: 400
 - Medium: 500
 - Semi-Bold: 600
 - Bold: 700
 
 ### Heading Styles
+
 ```
 H1: 32px, weight 700
    Used for: Main page titles
@@ -105,6 +113,7 @@ H4: 20px, weight 600
 ```
 
 ### Body Styles
+
 ```
 Body 1: 16px, weight 400
    Used for: Main body text, large labels
@@ -120,6 +129,7 @@ Caption: 12px, weight 400
 ```
 
 ### Button Text
+
 ```
 Button: 16px, weight 600
    Used for: All button labels
@@ -131,6 +141,7 @@ Button: 16px, weight 600
 ## 🔲 Border Radius
 
 ### Radius Scale
+
 ```
 8px   (sm)   - Small buttons, chips, input fields
 12px  (md)   - Standard cards, modals, text input
@@ -141,6 +152,7 @@ Button: 16px, weight 600
 ```
 
 ### Usage Guidelines
+
 - **Small components** (buttons, chips): `radius.sm` (8px)
 - **Standard cards**: `radius.md` (12px)
 - **Feature cards**: `radius.lg` (16px)
@@ -152,6 +164,7 @@ Button: 16px, weight 600
 ## 🌑 Shadow System
 
 ### Card Shadow
+
 ```
 Elevation: 4
 Opacity: 0.08
@@ -162,6 +175,7 @@ Used for: Cards, regular elevation
 ```
 
 ### Floating Shadow
+
 ```
 Elevation: 8
 Opacity: 0.28
@@ -173,6 +187,7 @@ Used for: Floating buttons, floating panels
 ```
 
 ### Medium Shadow
+
 ```
 Elevation: 3
 Opacity: 0.12
@@ -187,26 +202,31 @@ Used for: Smaller elevated elements
 ## 🎬 Animation Guidelines
 
 ### Splash Screen
+
 - **Duration**: 3 seconds
 - **Animation**: Fade in + Scale (0.8 → 1.0)
 - **Timing**: 800ms animation, 2.2s static display
 
 ### Screen Transitions
+
 - **Duration**: 300-400ms
 - **Type**: Slide from right (standard React Navigation)
 - **Easing**: Default EaseOut
 
 ### Button Press
+
 - **Scale**: 0.94 - 0.96
 - **Duration**: 100-150ms
 - **Feedback**: Opacity + Scale
 
 ### Card Tap
+
 - **Scale**: 0.98 - 1.0
 - **Duration**: 100-200ms
 - **Opacity**: 0.8 - 1.0
 
 ### List Animations
+
 - **Stagger**: 50-100ms between items
 - **Duration**: 300-500ms
 - **Type**: Slide up + Fade in
@@ -216,6 +236,7 @@ Used for: Smaller elevated elements
 ## 📏 Component Sizing
 
 ### Button Heights
+
 ```
 Small button: 36px
 Standard button: 44px (⭐ Most common)
@@ -224,6 +245,7 @@ Icon button: 44px × 44px
 ```
 
 ### Input Fields
+
 ```
 Text input height: 44px
 Textarea height: 100-120px
@@ -231,6 +253,7 @@ Multi-line: 3+ lines of 20px each
 ```
 
 ### Card Dimensions
+
 ```
 Balance card: Full width, ~140px height
 Stat card: Full width, ~100px height
@@ -239,6 +262,7 @@ Transaction item: Full width, 60px height
 ```
 
 ### Avatar Sizes
+
 ```
 Small: 32px
 Medium: 44px
@@ -251,6 +275,7 @@ Extra-large: 80px+ (profile header)
 ## 🖼️ Screen Layouts
 
 ### Home Screen Structure
+
 ```
 ┌─────────────────────────┐
 │ Header (greeting)       │  16px padding
@@ -258,7 +283,7 @@ Extra-large: 80px+ (profile header)
 ├─────────────────────────┤
 │                         │
 │   Balance Card          │  Full width, primary color
-│   ₹12,450              │  
+│   ₹12,450              │
 │   ↓ 12% vs last month   │
 │                         │
 ├─────────────────────────┤
@@ -274,6 +299,7 @@ Extra-large: 80px+ (profile header)
 ```
 
 ### Add Expense Screen Structure
+
 ```
 ┌─────────────────────────┐
 │ Close Button    [X]     │  16px padding
@@ -295,6 +321,7 @@ Extra-large: 80px+ (profile header)
 ```
 
 ### Profile Screen Structure
+
 ```
 ┌─────────────────────────┐
 │ Profile                 │  16px padding
@@ -326,6 +353,7 @@ Extra-large: 80px+ (profile header)
 ## 🎭 Dark Mode (Future)
 
 ### Dark Palette Mapping
+
 ```
 Light            →  Dark
 ─────────────────────────
@@ -341,6 +369,7 @@ Light            →  Dark
 ## ✨ Visual Hierarchy
 
 ### Page Structure
+
 1. **Header** - Screen title + subtitle (32px, 14px)
 2. **Hero** - Main content (Balance card, amount input)
 3. **Primary Sections** - Important content blocks
@@ -348,6 +377,7 @@ Light            →  Dark
 5. **Footer** - Actions, CTAs
 
 ### Text Hierarchy
+
 1. **Heading** - Page title (28-32px, weight 700)
 2. **Subheading** - Section title (20-24px, weight 600)
 3. **Body** - Main text (14-16px, weight 400)
@@ -355,6 +385,7 @@ Light            →  Dark
 5. **Hint** - Muted text (12px, weight 400)
 
 ### Color Hierarchy
+
 1. **Primary** - Main CTAs, highlights
 2. **Secondary** - Secondary CTAs, accents
 3. **Surface** - Cards, containers
@@ -366,7 +397,9 @@ Light            →  Dark
 ## 📊 Data Visualization
 
 ### Chart Colors
+
 Use the chart color palette in order:
+
 - 1st series: `#6366F1` (Indigo)
 - 2nd series: `#14B8A6` (Teal)
 - 3rd series: `#F59E0B` (Amber)
@@ -374,6 +407,7 @@ Use the chart color palette in order:
 - 5th series: `#64748B` (Slate)
 
 ### Chart Labels
+
 - **Title**: 15px, weight 600, text color
 - **Legend**: 12px, weight 400, muted color
 - **Value labels**: 14px, weight 600, text color
@@ -383,6 +417,7 @@ Use the chart color palette in order:
 ## 🔔 Interactive States
 
 ### Button States
+
 ```
 Normal:      Primary color, full opacity
 Hovered:     Scale 0.98
@@ -392,6 +427,7 @@ Loading:     Spinner, disabled state
 ```
 
 ### Card States
+
 ```
 Normal:      Full opacity, shadow.card
 Hovered:     Slight scale (1.02), shadow.medium
@@ -400,6 +436,7 @@ Focused:     Border highlight
 ```
 
 ### Input States
+
 ```
 Idle:        Border: #E7EAF3
 Focused:     Border: #1C6CFF (primary)
@@ -413,6 +450,7 @@ Disabled:    Opacity 0.5, cursor disabled
 ## 🎯 Best Practices
 
 ### Do's ✅
+
 - Use consistent spacing (8px grid)
 - Apply shadows for depth
 - Use brand colors intentionally
@@ -421,6 +459,7 @@ Disabled:    Opacity 0.5, cursor disabled
 - Use color for status and meaning
 
 ### Don'ts ❌
+
 - Don't mix spacing values
 - Don't use random border radius
 - Don't overuse animations
@@ -433,12 +472,14 @@ Disabled:    Opacity 0.5, cursor disabled
 ## 📱 Responsive Design
 
 ### Screen Size Handling
+
 - **Padding**: 16px on sides (adjustable for tablets)
 - **Full-width elements**: Content width with side padding
 - **Flex layouts**: Use `flex: 1` for responsive sizing
 - **Gap**: Use `gap` property for consistent spacing
 
 ### Touch Targets
+
 - **Minimum**: 44px × 44px
 - **Comfortable**: 48px × 48px
 - **Buttons**: Height 44px (standard)
@@ -449,7 +490,9 @@ Disabled:    Opacity 0.5, cursor disabled
 ## 🎨 Customization
 
 ### Changing Brand Colors
+
 Edit `src/theme/colors.ts`:
+
 ```typescript
 primary: '#YourColor',
 success: '#YourColor',
@@ -457,7 +500,9 @@ danger: '#YourColor',
 ```
 
 ### Adjusting Typography
+
 Edit `src/theme/theme.ts`:
+
 ```typescript
 typography: {
   h1: {fontSize: 32, fontWeight: '700'},
@@ -466,7 +511,9 @@ typography: {
 ```
 
 ### Modifying Spacing
+
 Edit `src/theme/theme.ts`:
+
 ```typescript
 spacing: {
   xs: 4,

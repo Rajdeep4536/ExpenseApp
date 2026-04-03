@@ -1,22 +1,22 @@
 import React from 'react';
-import {StyleSheet, Text, View} from 'react-native';
-import {AnimatedScreen} from '../components/AnimatedScreen';
-import {BalanceCard} from '../components/BalanceCard';
-import {CategoryCard} from '../components/CategoryCard';
-import {QuickActionButton} from '../components/QuickActionButton';
-import {ScreenContainer} from '../components/ScreenContainer';
-import {SectionHeader} from '../components/SectionHeader';
-import {TransactionItem} from '../components/TransactionItem';
-import {ChartIcon, PlusIcon, UsersIcon} from '../components/icons/AppIcons';
-import {homeCategories, transactions} from '../data/mockData';
-import {colors} from '../theme/colors';
-import {spacing} from '../theme/theme';
+import { StyleSheet, Text, View } from 'react-native';
+import { AnimatedScreen } from '../components/AnimatedScreen';
+import { BalanceCard } from '../components/BalanceCard';
+import { CategoryCard } from '../components/CategoryCard';
+import { QuickActionButton } from '../components/QuickActionButton';
+import { ScreenContainer } from '../components/ScreenContainer';
+import { SectionHeader } from '../components/SectionHeader';
+import { TransactionItem } from '../components/TransactionItem';
+import { ChartIcon, PlusIcon, UsersIcon } from '../components/icons/AppIcons';
+import { homeCategories, transactions } from '../data/mockData';
+import { colors } from '../theme/colors';
+import { spacing } from '../theme/theme';
 
 type Props = {
   onQuickAction: (screen: 'AddExpense' | 'Groups' | 'Insights') => void;
 };
 
-export function HomeScreen({onQuickAction}: Props) {
+export function HomeScreen({ onQuickAction }: Props) {
   return (
     <ScreenContainer>
       <AnimatedScreen>

@@ -1,6 +1,6 @@
 import React from 'react';
 import {StyleProp, StyleSheet, View, ViewProps, ViewStyle} from 'react-native';
-import {colors} from '../theme/colors';
+import {useTheme} from '../theme/ThemeContext';
 import {radius, shadows} from '../theme/theme';
 
 type Props = ViewProps & {
@@ -9,8 +9,10 @@ type Props = ViewProps & {
 };
 
 export function AppCard({children, elevated = true, style, ...rest}: Props) {
+  const { theme } = useTheme();
+
   return (
-    <View style={[styles.card, elevated && shadows.card, style]} {...rest}>
+    <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }, elevated && shadows.card, style]} {...rest}>
       {children}
     </View>
   );
@@ -18,8 +20,6 @@ export function AppCard({children, elevated = true, style, ...rest}: Props) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
     borderRadius: radius.lg,
     borderWidth: 1,
   },

@@ -7,15 +7,17 @@ import {
   ViewStyle,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import {colors} from '../theme/colors';
+import {useTheme} from '../theme/ThemeContext';
 
 type Props = PropsWithChildren<{
   contentStyle?: ViewStyle;
 }>;
 
 export function ScreenContainer({children, contentStyle}: Props) {
+  const { theme } = useTheme();
+
   return (
-    <SafeAreaView edges={['top']} style={styles.safeArea}>
+    <SafeAreaView edges={['top']} style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}>
@@ -33,7 +35,6 @@ export function ScreenContainer({children, contentStyle}: Props) {
 
 const styles = StyleSheet.create({
   safeArea: {
-    backgroundColor: colors.background,
     flex: 1,
   },
   flex: {

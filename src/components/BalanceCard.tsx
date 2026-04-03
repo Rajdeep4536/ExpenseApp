@@ -1,7 +1,7 @@
 import React from 'react';
-import {StyleSheet, Text, View} from 'react-native';
-import {colors} from '../theme/colors';
-import {radius, shadows, spacing} from '../theme/theme';
+import { StyleSheet, Text, View } from 'react-native';
+import { colors } from '../theme/colors';
+import { radius, shadows, spacing } from '../theme/theme';
 
 export function BalanceCard() {
   return (
