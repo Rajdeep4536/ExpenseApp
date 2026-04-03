@@ -9,7 +9,7 @@ import {StatCard} from '../components/StatCard';
 import {PlusIcon} from '../components/icons/AppIcons';
 import {groups} from '../data/mockData';
 import {colors} from '../theme/colors';
-import {radius, shadows} from '../theme/theme';
+import {radius, shadows, spacing} from '../theme/theme';
 
 export function GroupsScreen() {
   return (
@@ -54,36 +54,37 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 20,
-    marginTop: 8,
+    marginBottom: spacing.xl,
+    marginTop: spacing.sm,
   },
   eyebrow: {
     color: colors.textMuted,
     fontSize: 14,
+    fontWeight: '500',
   },
   title: {
     color: colors.text,
-    fontSize: 28,
-    fontWeight: '800',
-    marginTop: 4,
+    fontSize: 32,
+    fontWeight: '700',
+    marginTop: spacing.xs,
   },
   addButton: {
     alignItems: 'center',
     backgroundColor: colors.primary,
     borderRadius: radius.md,
-    height: 42,
+    height: 44,
     justifyContent: 'center',
-    width: 42,
+    width: 44,
   },
   statsRow: {
     flexDirection: 'row',
-    gap: 12,
+    gap: spacing.md,
   },
   netCard: {
-    backgroundColor: colors.primaryTint,
+    backgroundColor: colors.primaryLight,
     borderColor: '#D8E4FF',
-    marginTop: 16,
-    padding: 16,
+    marginTop: spacing.lg,
+    padding: spacing.lg,
   },
   netRow: {
     alignItems: 'center',
@@ -93,19 +94,20 @@ const styles = StyleSheet.create({
   netLabel: {
     color: colors.text,
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   netValue: {
     color: colors.success,
-    fontSize: 22,
-    fontWeight: '800',
+    fontSize: 24,
+    fontWeight: '700',
   },
   netHint: {
     color: colors.textMuted,
     fontSize: 12,
-    marginTop: 6,
+    marginTop: spacing.sm,
+    fontWeight: '500',
   },
   section: {
-    marginTop: 24,
+    marginTop: spacing.xl,
   },
 });

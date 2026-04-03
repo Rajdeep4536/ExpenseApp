@@ -1,7 +1,7 @@
 import React from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 import {colors} from '../theme/colors';
-import {radius, shadows} from '../theme/theme';
+import {radius, shadows, spacing} from '../theme/theme';
 
 export function BalanceCard() {
   return (
@@ -18,9 +18,10 @@ export function BalanceCard() {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.primary,
-    borderRadius: radius.xl,
-    marginTop: 8,
-    padding: 20,
+    borderRadius: radius.lg,
+    marginTop: spacing.sm,
+    padding: spacing.xl,
+    overflow: 'hidden',
   },
   label: {
     color: 'rgba(255,255,255,0.85)',
@@ -29,17 +30,17 @@ const styles = StyleSheet.create({
   },
   amount: {
     color: colors.surface,
-    fontSize: 34,
-    fontWeight: '800',
-    marginTop: 6,
+    fontSize: 36,
+    fontWeight: '700',
+    marginTop: spacing.md,
   },
   badge: {
     alignSelf: 'flex-start',
     backgroundColor: 'rgba(255,255,255,0.18)',
     borderRadius: radius.pill,
-    marginTop: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    marginTop: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
   },
   badgeText: {
     color: colors.surface,

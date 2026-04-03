@@ -10,6 +10,7 @@ import {TransactionItem} from '../components/TransactionItem';
 import {ChartIcon, PlusIcon, UsersIcon} from '../components/icons/AppIcons';
 import {homeCategories, transactions} from '../data/mockData';
 import {colors} from '../theme/colors';
+import {spacing} from '../theme/theme';
 
 type Props = {
   onQuickAction: (screen: 'AddExpense' | 'Groups' | 'Insights') => void;
@@ -70,28 +71,29 @@ export function HomeScreen({onQuickAction}: Props) {
 
 const styles = StyleSheet.create({
   header: {
-    marginBottom: 4,
-    marginTop: 8,
+    marginBottom: spacing.xl,
+    marginTop: spacing.sm,
   },
   greeting: {
     color: colors.textMuted,
     fontSize: 14,
+    fontWeight: '500',
   },
   name: {
     color: colors.text,
-    fontSize: 28,
-    fontWeight: '800',
-    marginTop: 4,
+    fontSize: 32,
+    fontWeight: '700',
+    marginTop: spacing.xs,
   },
   section: {
-    marginTop: 24,
+    marginTop: spacing.xl,
   },
   categoryRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: spacing.md,
   },
   quickActionsRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: spacing.md,
   },
 });

@@ -10,7 +10,7 @@ import {SectionHeader} from '../components/SectionHeader';
 import {CheckIcon, CloseIcon} from '../components/icons/AppIcons';
 import {expenseCategories} from '../data/mockData';
 import {colors} from '../theme/colors';
-import {radius} from '../theme/theme';
+import {radius, spacing} from '../theme/theme';
 
 export function AddExpenseScreen() {
   const navigation = useNavigation<any>();
@@ -117,18 +117,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 20,
-    marginTop: 8,
+    marginBottom: spacing.xl,
+    marginTop: spacing.sm,
   },
   eyebrow: {
     color: colors.textMuted,
     fontSize: 14,
+    fontWeight: '500',
   },
   title: {
     color: colors.text,
-    fontSize: 28,
-    fontWeight: '800',
-    marginTop: 4,
+    fontSize: 32,
+    fontWeight: '700',
+    marginTop: spacing.xs,
   },
   closeButton: {
     alignItems: 'center',
@@ -136,22 +137,23 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.md,
     borderWidth: 1,
-    height: 42,
+    height: 44,
     justifyContent: 'center',
-    width: 42,
+    width: 44,
   },
   closeButtonPressed: {
     opacity: 0.8,
     transform: [{scale: 0.97}],
   },
   amountCard: {
-    padding: 24,
+    padding: spacing.xxl,
   },
   amountLabel: {
     color: colors.textMuted,
     fontSize: 12,
-    marginBottom: 12,
+    marginBottom: spacing.lg,
     textAlign: 'center',
+    fontWeight: '500',
   },
   amountRow: {
     alignItems: 'center',
@@ -160,37 +162,38 @@ const styles = StyleSheet.create({
   },
   currency: {
     color: colors.text,
-    fontSize: 40,
-    fontWeight: '800',
-    marginRight: 4,
+    fontSize: 48,
+    fontWeight: '700',
+    marginRight: spacing.sm,
   },
   amountInput: {
     color: colors.text,
-    fontSize: 42,
-    fontWeight: '800',
-    minWidth: 120,
+    fontSize: 48,
+    fontWeight: '700',
+    minWidth: 140,
     textAlign: 'center',
   },
   section: {
-    marginTop: 24,
+    marginTop: spacing.xl,
   },
   categoryGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
+    gap: spacing.md,
     justifyContent: 'space-between',
   },
   notesInput: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
     borderWidth: 1,
     color: colors.text,
     fontSize: 14,
-    minHeight: 108,
-    padding: 16,
+    minHeight: 100,
+    padding: spacing.lg,
   },
   footer: {
-    marginTop: 28,
+    marginTop: spacing.xxl,
+    marginBottom: spacing.xl,
   },
 });

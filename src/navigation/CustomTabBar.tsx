@@ -3,7 +3,7 @@ import {Animated, StyleSheet, Text, View} from 'react-native';
 import {BottomTabBarProps} from '@react-navigation/bottom-tabs';
 import {colors} from '../theme/colors';
 import {radius, shadows} from '../theme/theme';
-import {ChartIcon, HomeIcon, PlusIcon, UsersIcon} from '../components/icons/AppIcons';
+import {ChartIcon, HomeIcon, PlusIcon, UsersIcon, UserIcon} from '../components/icons/AppIcons';
 import {PressableScale} from '../components/PressableScale';
 
 const icons = {
@@ -11,6 +11,7 @@ const icons = {
   Groups: UsersIcon,
   AddExpense: PlusIcon,
   Insights: ChartIcon,
+  Profile: UserIcon,
 };
 
 function TabItem({

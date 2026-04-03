@@ -8,6 +8,7 @@ import {ScreenContainer} from '../components/ScreenContainer';
 import {CalendarIcon, TrendingDownIcon, TrendingUpIcon} from '../components/icons/AppIcons';
 import {categoryBreakdown, monthlySpending} from '../data/mockData';
 import {colors} from '../theme/colors';
+import {spacing, radius} from '../theme/theme';
 
 export function InsightsScreen() {
   return (
@@ -69,62 +70,64 @@ export function InsightsScreen() {
 
 const styles = StyleSheet.create({
   header: {
-    marginBottom: 20,
-    marginTop: 8,
+    marginBottom: spacing.xl,
+    marginTop: spacing.sm,
   },
   eyebrow: {
     color: colors.textMuted,
     fontSize: 14,
+    fontWeight: '500',
   },
   title: {
     color: colors.text,
-    fontSize: 28,
-    fontWeight: '800',
-    marginTop: 4,
+    fontSize: 32,
+    fontWeight: '700',
+    marginTop: spacing.xs,
   },
   statsRow: {
     flexDirection: 'row',
-    gap: 12,
+    gap: spacing.md,
   },
   statCard: {
     flex: 1,
-    padding: 16,
+    padding: spacing.lg,
   },
   statHead: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 6,
-    marginBottom: 8,
+    gap: spacing.sm,
+    marginBottom: spacing.md,
   },
   statLabel: {
     color: colors.textMuted,
     fontSize: 12,
+    fontWeight: '500',
   },
   statValue: {
     color: colors.text,
-    fontSize: 22,
-    fontWeight: '800',
+    fontSize: 24,
+    fontWeight: '700',
   },
   statHint: {
     color: colors.textMuted,
     fontSize: 11,
-    marginTop: 4,
+    marginTop: spacing.sm,
   },
   block: {
-    marginTop: 20,
-    padding: 16,
+    marginTop: spacing.xl,
+    padding: spacing.lg,
   },
   blockTitle: {
     color: colors.text,
     fontSize: 15,
-    fontWeight: '700',
-    marginBottom: 16,
+    fontWeight: '600',
+    marginBottom: spacing.lg,
   },
   insightCard: {
-    backgroundColor: colors.primaryTint,
+    backgroundColor: colors.primaryLight,
     borderColor: '#D8E4FF',
-    marginTop: 20,
-    padding: 16,
+    marginTop: spacing.xl,
+    padding: spacing.lg,
   },
   insightRow: {
     flexDirection: 'row',
@@ -132,11 +135,11 @@ const styles = StyleSheet.create({
   insightIconWrap: {
     alignItems: 'center',
     backgroundColor: colors.primary,
-    borderRadius: 12,
-    height: 32,
+    borderRadius: radius.md,
+    height: 40,
     justifyContent: 'center',
-    marginRight: 12,
-    width: 32,
+    marginRight: spacing.lg,
+    width: 40,
   },
   insightContent: {
     flex: 1,
@@ -144,12 +147,12 @@ const styles = StyleSheet.create({
   insightTitle: {
     color: colors.text,
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   insightText: {
     color: colors.textMuted,
     fontSize: 12,
     lineHeight: 18,
-    marginTop: 6,
+    marginTop: spacing.sm,
   },
 });
