@@ -1,6 +1,6 @@
 import React from 'react';
 import {StyleSheet, Text, View} from 'react-native';
-import {colors} from '../theme/colors';
+import {useTheme} from '../theme/ThemeContext';
 import {radius} from '../theme/theme';
 
 type Item = {
@@ -13,6 +13,7 @@ type Props = {
 };
 
 export function BarChart({data}: Props) {
+  const {theme} = useTheme();
   const max = Math.max(...data.map(item => item.amount));
 
   return (
@@ -24,12 +25,16 @@ export function BarChart({data}: Props) {
               styles.bar,
               {
                 backgroundColor:
-                  index === data.length - 1 ? colors.primary : colors.accent,
+                  index === data.length - 1
+                    ? theme.colors.primary
+                    : theme.colors.primaryLight,
                 height: `${(item.amount / max) * 100}%`,
               },
             ]}
           />
-          <Text style={styles.label}>{item.month}</Text>
+          <Text style={[styles.label, {color: theme.colors.textMuted}]}>
+            {item.month}
+          </Text>
         </View>
       ))}
     </View>
@@ -55,7 +60,6 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   label: {
-    color: colors.textMuted,
     fontSize: 10,
     marginTop: 8,
   },

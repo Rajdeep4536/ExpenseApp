@@ -1,7 +1,7 @@
 import React from 'react';
 import {StyleSheet, Text} from 'react-native';
 import {AppCard} from './AppCard';
-import {colors} from '../theme/colors';
+import {useTheme} from '../theme/ThemeContext';
 
 type Props = {
   label: string;
@@ -10,17 +10,22 @@ type Props = {
 };
 
 export function StatCard({label, tone = 'default', value}: Props) {
+  const {theme} = useTheme();
+
   return (
     <AppCard style={styles.card}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, {color: theme.colors.textMuted}]}>{label}</Text>
       <Text
         style={[
           styles.value,
-          tone === 'danger'
-            ? styles.danger
-            : tone === 'success'
-              ? styles.success
-              : null,
+          {
+            color:
+              tone === 'danger'
+                ? theme.colors.danger
+                : tone === 'success'
+                  ? theme.colors.success
+                  : theme.colors.text,
+          },
         ]}>
         {value}
       </Text>
@@ -34,19 +39,11 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   label: {
-    color: colors.textMuted,
     fontSize: 12,
   },
   value: {
-    color: colors.text,
-    fontSize: 24,
-    fontWeight: '800',
+    fontSize: 20,
+    fontWeight: '700',
     marginTop: 6,
-  },
-  danger: {
-    color: colors.danger,
-  },
-  success: {
-    color: colors.success,
   },
 });

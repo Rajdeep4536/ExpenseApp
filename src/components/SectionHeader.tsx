@@ -1,15 +1,17 @@
 import React from 'react';
 import {StyleSheet, Text, View} from 'react-native';
-import {colors} from '../theme/colors';
+import {useTheme} from '../theme/ThemeContext';
 
 type Props = {
   title: string;
 };
 
 export function SectionHeader({title}: Props) {
+  const {theme} = useTheme();
+
   return (
     <View style={styles.row}>
-      <Text style={styles.title}>{title}</Text>
+      <Text style={[styles.title, {color: theme.colors.text}]}>{title}</Text>
     </View>
   );
 }
@@ -19,8 +21,7 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   title: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '600',
   },
 });

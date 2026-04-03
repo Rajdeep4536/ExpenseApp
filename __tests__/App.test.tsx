@@ -5,12 +5,12 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 
-jest.mock('../src/navigation/AppNavigator', () => {
-  const React = require('react');
+jest.mock('../src/navigation/RootNavigator', () => {
+  const MockReact = require('react');
   const { Text } = require('react-native');
 
   return {
-    AppNavigator: () => React.createElement(Text, null, 'ExpenseApp'),
+    RootNavigator: () => MockReact.createElement(Text, null, 'ExpenseApp'),
   };
 });
 

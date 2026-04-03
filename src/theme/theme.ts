@@ -15,28 +15,28 @@ export const radius = {
   md: 12,
   lg: 16,
   xl: 20,
-  xxl: 24,
+  xxl: 28,
   pill: 999,
 };
 
 export const shadows = {
   card: {
     shadowColor: colors.shadow,
-    shadowOpacity: 0.08,
-    shadowRadius: 14,
-    shadowOffset: {width: 0, height: 8},
-    elevation: 4,
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    shadowOffset: {width: 0, height: 4},
+    elevation: 3,
   },
   floating: {
     shadowColor: colors.primary,
-    shadowOpacity: 0.28,
+    shadowOpacity: 0.24,
     shadowRadius: 18,
     shadowOffset: {width: 0, height: 10},
-    elevation: 8,
+    elevation: 7,
   },
   medium: {
     shadowColor: colors.shadow,
-    shadowOpacity: 0.12,
+    shadowOpacity: 0.1,
     shadowRadius: 8,
     shadowOffset: {width: 0, height: 4},
     elevation: 3,

@@ -1,7 +1,7 @@
 import React from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 import {PressableScale} from './PressableScale';
-import {colors} from '../theme/colors';
+import {useTheme} from '../theme/ThemeContext';
 import {radius, shadows} from '../theme/theme';
 
 type Props = {
@@ -19,17 +19,30 @@ export function PrimaryButton({
   onPress,
   success,
 }: Props) {
-  const buttonStyle = success
-    ? styles.success
-    : disabled
-      ? styles.disabled
-      : styles.active;
+  const {theme} = useTheme();
 
   return (
     <PressableScale disabled={disabled} onPress={onPress} scaleTo={0.97}>
-      <View style={[styles.button, buttonStyle, !disabled && !success ? shadows.card : null]}>
+      <View
+        style={[
+          styles.button,
+          {
+            backgroundColor: success
+              ? theme.colors.success
+              : disabled
+                ? theme.colors.surfaceAlt
+                : theme.colors.primary,
+          },
+          !disabled && !success ? shadows.card : null,
+        ]}>
         {icon ? <View style={styles.icon}>{icon}</View> : null}
-        <Text style={[styles.label, disabled ? styles.disabledLabel : null]}>{label}</Text>
+        <Text
+          style={[
+            styles.label,
+            {color: disabled ? theme.colors.textMuted : theme.colors.surface},
+          ]}>
+          {label}
+        </Text>
       </View>
     </PressableScale>
   );
@@ -43,24 +56,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minHeight: 56,
   },
-  active: {
-    backgroundColor: colors.primary,
-  },
-  disabled: {
-    backgroundColor: '#E4E7EC',
-  },
-  success: {
-    backgroundColor: colors.success,
-  },
   icon: {
     marginRight: 8,
   },
   label: {
-    color: colors.surface,
     fontSize: 16,
-    fontWeight: '800',
-  },
-  disabledLabel: {
-    color: colors.textMuted,
+    fontWeight: '600',
   },
 });

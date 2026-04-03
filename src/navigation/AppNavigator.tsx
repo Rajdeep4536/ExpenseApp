@@ -8,7 +8,7 @@ import { GroupsScreen } from '../screens/GroupsScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { InsightsScreen } from '../screens/InsightsScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
-import { colors } from '../theme/colors';
+import { useTheme } from '../theme/ThemeContext';
 
 enableScreens();
 
@@ -22,6 +22,10 @@ export type RootTabParamList = {
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
 
+function renderTabBar(props: any) {
+  return <CustomTabBar {...props} />;
+}
+
 function HomeRoute() {
   const navigation = useNavigation<any>();
 
@@ -33,14 +37,16 @@ function HomeRoute() {
 }
 
 export function AppNavigator() {
+  const { theme } = useTheme();
+
   return (
     <Tab.Navigator
       initialRouteName="Home"
       screenOptions={{
         headerShown: false,
-        sceneStyle: { backgroundColor: colors.background },
+        sceneStyle: { backgroundColor: theme.colors.background },
       }}
-      tabBar={props => <CustomTabBar {...props} />}>
+      tabBar={renderTabBar}>
       <Tab.Screen component={HomeRoute} name="Home" />
       <Tab.Screen component={GroupsScreen} name="Groups" />
       <Tab.Screen component={AddExpenseScreen} name="AddExpense" />

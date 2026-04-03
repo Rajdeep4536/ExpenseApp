@@ -1,56 +1,49 @@
 export const colors = {
-  // Primary colors
-  background: '#F7F7FB',
-  backgroundDark: '#0F1419',
+  background: '#F7F8FC',
+  backgroundDark: '#04050D',
   surface: '#FFFFFF',
-  surfaceDark: '#1A1F2E',
-  surfaceAlt: '#F1F3FA',
-  surfaceAltDark: '#252D3D',
-  border: '#E7EAF3',
-  borderDark: '#2A3142',
-  
-  // Text colors
-  text: '#101828',
-  textDark: '#F5F5F7',
-  textMuted: '#667085',
-  textMutedDark: '#A0A9B8',
-  textSoft: '#98A2B3',
-  textSoftDark: '#7C8598',
-  
-  // Accent colors
-  primary: '#1C6CFF',
-  primaryDark: '#60A5FA',
-  primaryLight: '#E8F0FF',
-  primaryLightDark: '#1E3A8A',
-  
-  accent: '#EEF2FF',
-  accentForeground: '#344054',
-  
-  // Status colors
-  success: '#12B76A',
-  successLight: '#E6F9F0',
-  danger: '#F04438',
-  dangerLight: '#FEE4E2',
-  warning: '#F59E0B',
-  warningLight: '#FEF3C7',
-  
-  // Chart colors
-  chart1: '#6366F1',
-  chart2: '#14B8A6',
-  chart3: '#F59E0B',
-  chart4: '#EC4899',
-  chart5: '#64748B',
-  
-  // Gradient colors
-  gradient1Start: '#6366F1',
-  gradient1End: '#1C6CFF',
-  gradient2Start: '#14B8A6',
-  gradient2End: '#0891B2',
-  
-  shadow: '#0F172A',
+  surfaceDark: '#0E111B',
+  surfaceAlt: '#E9EEFC',
+  surfaceAltDark: '#1C2130',
+  border: '#E2E4EB',
+  borderDark: '#232838',
+
+  text: '#080B14',
+  textDark: '#ECEEF5',
+  textMuted: '#586280',
+  textMutedDark: '#888FA2',
+  textSoft: '#7B859D',
+  textSoftDark: '#71788B',
+
+  primary: '#3B51D3',
+  primaryDark: '#5471F5',
+  primaryLight: '#D9E4FF',
+  primaryLightDark: '#242C47',
+
+  accent: '#D9E4FF',
+  accentForeground: '#2A3C97',
+
+  success: '#11AD32',
+  successLight: '#E7F8EA',
+  danger: '#D40924',
+  dangerLight: '#FCE8EB',
+  warning: '#F6722B',
+  warningLight: '#FFF1E8',
+
+  chart1: '#3B51D3',
+  chart2: '#00AA6F',
+  chart3: '#F6722B',
+  chart4: '#BE47B8',
+  chart5: '#00848B',
+
+  gradient1Start: '#4A43C8',
+  gradient1End: '#7242D8',
+  gradient2Start: '#5471F5',
+  gradient2End: '#3B51D3',
+
+  shadow: '#080B14',
   shadowDark: '#000000',
-  
-  // Transparent variants
+
   overlayDark: 'rgba(0, 0, 0, 0.5)',
   overlayLight: 'rgba(255, 255, 255, 0.1)',
 };

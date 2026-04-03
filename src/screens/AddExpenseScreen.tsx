@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useTheme } from '../theme/ThemeContext';
 import { AnimatedScreen } from '../components/AnimatedScreen';
 import { AppCard } from '../components/AppCard';
 import { CategoryChip } from '../components/CategoryChip';
@@ -9,11 +10,11 @@ import { ScreenContainer } from '../components/ScreenContainer';
 import { SectionHeader } from '../components/SectionHeader';
 import { CheckIcon, CloseIcon } from '../components/icons/AppIcons';
 import { expenseCategories } from '../data/mockData';
-import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/theme';
 
 export function AddExpenseScreen() {
   const navigation = useNavigation<any>();
+  const { theme } = useTheme();
   const [amount, setAmount] = useState('');
   const [notes, setNotes] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -43,26 +44,26 @@ export function AddExpenseScreen() {
       <AnimatedScreen>
         <View style={styles.headerRow}>
           <View>
-            <Text style={styles.eyebrow}>New Expense</Text>
-            <Text style={styles.title}>Add Expense</Text>
+            <Text style={[styles.eyebrow, { color: theme.colors.textMuted }]}>New Expense</Text>
+            <Text style={[styles.title, { color: theme.colors.text }]}>Add Expense</Text>
           </View>
           <Pressable
             onPress={() => navigation.navigate('Home' as never)}
-            style={({ pressed }) => [styles.closeButton, pressed && styles.closeButtonPressed]}>
-            <CloseIcon color={colors.accentForeground} size={18} />
+            style={({ pressed }) => [styles.closeButton, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }, pressed && styles.closeButtonPressed]}>
+            <CloseIcon color={theme.colors.text} size={18} />
           </Pressable>
         </View>
 
         <AppCard style={styles.amountCard}>
-          <Text style={styles.amountLabel}>Enter Amount</Text>
+          <Text style={[styles.amountLabel, { color: theme.colors.textMuted }]}>Enter Amount</Text>
           <View style={styles.amountRow}>
-            <Text style={styles.currency}>₹</Text>
+            <Text style={[styles.currency, { color: theme.colors.text }]}>₹</Text>
             <TextInput
               keyboardType="number-pad"
               onChangeText={text => setAmount(text.replace(/[^0-9]/g, ''))}
               placeholder="0"
-              placeholderTextColor="#B7BFCC"
-              style={styles.amountInput}
+              placeholderTextColor={theme.colors.textMuted}
+              style={[styles.amountInput, { color: theme.colors.text }]}
               value={amount}
             />
           </View>
@@ -91,8 +92,8 @@ export function AddExpenseScreen() {
             numberOfLines={3}
             onChangeText={setNotes}
             placeholder="Add a note..."
-            placeholderTextColor="#B7BFCC"
-            style={styles.notesInput}
+            placeholderTextColor={theme.colors.textMuted}
+            style={[styles.notesInput, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, color: theme.colors.text }]}
             textAlignVertical="top"
             value={notes}
           />
@@ -101,7 +102,7 @@ export function AddExpenseScreen() {
         <View style={styles.footer}>
           <PrimaryButton
             disabled={!isReady}
-            icon={saved ? <CheckIcon color={colors.surface} size={18} /> : undefined}
+            icon={saved ? <CheckIcon color={theme.colors.surface} size={18} /> : undefined}
             label={saved ? 'Saved!' : 'Save Expense'}
             onPress={handleSave}
             success={saved}
@@ -117,24 +118,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: spacing.xl,
-    marginTop: spacing.sm,
+    marginBottom: spacing.lg,
   },
   eyebrow: {
-    color: colors.textMuted,
     fontSize: 14,
     fontWeight: '500',
   },
   title: {
-    color: colors.text,
-    fontSize: 32,
+    fontSize: 20,
     fontWeight: '700',
     marginTop: spacing.xs,
   },
   closeButton: {
     alignItems: 'center',
-    backgroundColor: colors.surfaceAlt,
-    borderColor: colors.border,
     borderRadius: radius.md,
     borderWidth: 1,
     height: 44,
@@ -149,9 +145,8 @@ const styles = StyleSheet.create({
     padding: spacing.xxl,
   },
   amountLabel: {
-    color: colors.textMuted,
     fontSize: 12,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.sm,
     textAlign: 'center',
     fontWeight: '500',
   },
@@ -161,39 +156,35 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   currency: {
-    color: colors.text,
-    fontSize: 48,
+    fontSize: 36,
     fontWeight: '700',
     marginRight: spacing.sm,
   },
   amountInput: {
-    color: colors.text,
-    fontSize: 48,
+    fontSize: 36,
     fontWeight: '700',
-    minWidth: 140,
+    minWidth: 128,
     textAlign: 'center',
   },
   section: {
-    marginTop: spacing.xl,
+    marginTop: spacing.lg,
   },
   categoryGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.md,
+    gap: spacing.sm,
     justifyContent: 'space-between',
   },
   notesInput: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
     borderRadius: radius.md,
     borderWidth: 1,
-    color: colors.text,
     fontSize: 14,
     minHeight: 100,
     padding: spacing.lg,
   },
   footer: {
-    marginTop: spacing.xxl,
-    marginBottom: spacing.xl,
+    marginBottom: spacing.lg,
+    marginTop: 'auto',
+    paddingTop: spacing.xl,
   },
 });

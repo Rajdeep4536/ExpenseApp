@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { useTheme } from '../theme/ThemeContext';
 import { AnimatedScreen } from '../components/AnimatedScreen';
 import { AppCard } from '../components/AppCard';
 import { BarChart } from '../components/BarChart';
@@ -7,56 +8,57 @@ import { DonutChart } from '../components/DonutChart';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { CalendarIcon, TrendingDownIcon, TrendingUpIcon } from '../components/icons/AppIcons';
 import { categoryBreakdown, monthlySpending } from '../data/mockData';
-import { colors } from '../theme/colors';
 import { spacing, radius } from '../theme/theme';
 
 export function InsightsScreen() {
+  const { theme } = useTheme();
+
   return (
     <ScreenContainer>
       <AnimatedScreen>
         <View style={styles.header}>
-          <Text style={styles.eyebrow}>Analytics</Text>
-          <Text style={styles.title}>Spending Insights</Text>
+          <Text style={[styles.eyebrow, { color: theme.colors.textMuted }]}>Analytics</Text>
+          <Text style={[styles.title, { color: theme.colors.text }]}>Spending Insights</Text>
         </View>
 
         <View style={styles.statsRow}>
           <AppCard style={styles.statCard}>
             <View style={styles.statHead}>
-              <TrendingDownIcon color={colors.success} size={16} />
-              <Text style={styles.statLabel}>vs Last Month</Text>
+              <TrendingDownIcon color={theme.colors.success} size={16} />
+              <Text style={[styles.statLabel, { color: theme.colors.textMuted }]}>vs Last Month</Text>
             </View>
-            <Text style={[styles.statValue, { color: colors.success }]}>-12%</Text>
-            <Text style={styles.statHint}>You saved ₹1,550</Text>
+            <Text style={[styles.statValue, { color: theme.colors.success }]}>-12%</Text>
+            <Text style={[styles.statHint, { color: theme.colors.textMuted }]}>You saved ₹1,550</Text>
           </AppCard>
 
           <AppCard style={styles.statCard}>
             <View style={styles.statHead}>
-              <CalendarIcon color={colors.primary} size={16} />
-              <Text style={styles.statLabel}>Daily Average</Text>
+              <CalendarIcon color={theme.colors.primary} size={16} />
+              <Text style={[styles.statLabel, { color: theme.colors.textMuted }]}>Daily Average</Text>
             </View>
-            <Text style={styles.statValue}>₹415</Text>
-            <Text style={styles.statHint}>30 days tracked</Text>
+            <Text style={[styles.statValue, { color: theme.colors.text }]}>₹415</Text>
+            <Text style={[styles.statHint, { color: theme.colors.textMuted }]}>30 days tracked</Text>
           </AppCard>
         </View>
 
         <AppCard style={styles.block}>
-          <Text style={styles.blockTitle}>Monthly Spending</Text>
+          <Text style={[styles.blockTitle, { color: theme.colors.text }]}>Monthly Spending</Text>
           <BarChart data={monthlySpending} />
         </AppCard>
 
         <AppCard style={styles.block}>
-          <Text style={styles.blockTitle}>Category Breakdown</Text>
+          <Text style={[styles.blockTitle, { color: theme.colors.text }]}>Category Breakdown</Text>
           <DonutChart data={categoryBreakdown} />
         </AppCard>
 
-        <AppCard style={styles.insightCard}>
+        <AppCard style={[styles.insightCard, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
           <View style={styles.insightRow}>
-            <View style={styles.insightIconWrap}>
-              <TrendingUpIcon color={colors.surface} size={16} />
+            <View style={[styles.insightIconWrap, { backgroundColor: theme.colors.primary }]}>
+              <TrendingUpIcon color={theme.colors.surface} size={16} />
             </View>
             <View style={styles.insightContent}>
-              <Text style={styles.insightTitle}>Smart Insight</Text>
-              <Text style={styles.insightText}>
+              <Text style={[styles.insightTitle, { color: theme.colors.text }]}>Smart Insight</Text>
+              <Text style={[styles.insightText, { color: theme.colors.textMuted }]}>
                 Your food spending is 15% higher than usual. Consider meal
                 prepping to save ₹800 next month.
               </Text>
@@ -70,23 +72,20 @@ export function InsightsScreen() {
 
 const styles = StyleSheet.create({
   header: {
-    marginBottom: spacing.xl,
-    marginTop: spacing.sm,
+    marginBottom: spacing.lg,
   },
   eyebrow: {
-    color: colors.textMuted,
     fontSize: 14,
     fontWeight: '500',
   },
   title: {
-    color: colors.text,
-    fontSize: 32,
+    fontSize: 20,
     fontWeight: '700',
     marginTop: spacing.xs,
   },
   statsRow: {
     flexDirection: 'row',
-    gap: spacing.md,
+    gap: spacing.sm,
   },
   statCard: {
     flex: 1,
@@ -99,42 +98,36 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   statLabel: {
-    color: colors.textMuted,
     fontSize: 12,
     fontWeight: '500',
   },
   statValue: {
-    color: colors.text,
     fontSize: 24,
     fontWeight: '700',
   },
   statHint: {
-    color: colors.textMuted,
     fontSize: 11,
     marginTop: spacing.sm,
   },
   block: {
-    marginTop: spacing.xl,
+    marginTop: spacing.lg,
     padding: spacing.lg,
   },
   blockTitle: {
-    color: colors.text,
     fontSize: 15,
     fontWeight: '600',
     marginBottom: spacing.lg,
   },
   insightCard: {
-    backgroundColor: colors.primaryLight,
-    borderColor: '#D8E4FF',
-    marginTop: spacing.xl,
+    marginTop: spacing.lg,
     padding: spacing.lg,
+    borderWidth: 1,
   },
   insightRow: {
     flexDirection: 'row',
   },
   insightIconWrap: {
     alignItems: 'center',
-    backgroundColor: colors.primary,
     borderRadius: radius.md,
     height: 40,
     justifyContent: 'center',
@@ -145,12 +138,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   insightTitle: {
-    color: colors.text,
     fontSize: 15,
     fontWeight: '600',
   },
   insightText: {
-    color: colors.textMuted,
     fontSize: 12,
     lineHeight: 18,
     marginTop: spacing.sm,

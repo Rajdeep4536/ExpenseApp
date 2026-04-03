@@ -1,29 +1,53 @@
 import React from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 import {AppCard} from './AppCard';
-import {colors} from '../theme/colors';
+import {useTheme} from '../theme/ThemeContext';
 import {formatCurrency} from '../utils/currency';
 
 type Props = {
   amount: number;
+  category?: string;
   Icon: React.ComponentType<{color?: string; size?: number}>;
+  merchantColor?: string;
   name: string;
+  paymentMethod?: string;
   time: string;
 };
 
-export function TransactionItem({amount, Icon, name, time}: Props) {
+export function TransactionItem({
+  amount,
+  category,
+  Icon,
+  merchantColor,
+  name,
+  paymentMethod,
+  time,
+}: Props) {
+  const {theme} = useTheme();
+
   return (
     <AppCard style={styles.card}>
-      <View style={styles.iconWrap}>
-        <Icon color={colors.accentForeground} size={18} />
+      <View
+        style={[
+          styles.iconWrap,
+          {backgroundColor: merchantColor ?? theme.colors.accent},
+        ]}>
+        <Icon color="#FFFFFF" size={18} />
       </View>
       <View style={styles.info}>
-        <Text numberOfLines={1} style={styles.name}>
+        <Text numberOfLines={1} style={[styles.name, {color: theme.colors.text}]}>
           {name}
         </Text>
-        <Text style={styles.time}>{time}</Text>
+        <Text style={[styles.time, {color: theme.colors.textMuted}]}>
+          {category ? `${category} • ${paymentMethod ?? 'UPI'}` : time}
+        </Text>
+        {category ? (
+          <Text style={[styles.subtleTime, {color: theme.colors.textSoft}]}>{time}</Text>
+        ) : null}
       </View>
-      <Text style={styles.amount}>{formatCurrency(amount)}</Text>
+      <Text style={[styles.amount, {color: theme.colors.danger}]}>
+        {formatCurrency(amount)}
+      </Text>
     </AppCard>
   );
 }
@@ -37,7 +61,6 @@ const styles = StyleSheet.create({
   },
   iconWrap: {
     alignItems: 'center',
-    backgroundColor: colors.accent,
     borderRadius: 14,
     height: 42,
     justifyContent: 'center',
@@ -48,17 +71,18 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   name: {
-    color: colors.text,
     fontSize: 14,
     fontWeight: '700',
   },
   time: {
-    color: colors.textMuted,
     fontSize: 12,
     marginTop: 3,
   },
+  subtleTime: {
+    fontSize: 11,
+    marginTop: 2,
+  },
   amount: {
-    color: colors.danger,
     fontSize: 15,
     fontWeight: '700',
   },

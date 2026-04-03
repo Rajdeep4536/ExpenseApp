@@ -4,14 +4,16 @@ import {
     Text,
     View,
     ScrollView,
-    SafeAreaView,
     TouchableOpacity,
     Dimensions,
+    StatusBar,
+    Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { PlusIcon, UsersIcon, ChartIcon } from '../../components/icons/AppIcons';
+import { ChevronRightIcon, ChartIcon, UsersIcon, WalletIcon } from '../../components/icons/AppIcons';
 import { useTheme } from '../../theme/ThemeContext';
-import { spacing } from '../../theme/theme';
+import { spacing, radius } from '../../theme/theme';
 
 const { width } = Dimensions.get('window');
 
@@ -28,21 +30,21 @@ export function OnboardingScreen({ onComplete }: Props) {
         {
             id: 1,
             title: 'Track Expenses',
-            description: 'Easily log your daily expenses and categorize them for better tracking.',
-            icon: PlusIcon,
+            description: 'Easily log your daily spending and keep your finances organized in one place.',
+            icon: WalletIcon,
             color: theme.colors.chart1,
         },
         {
             id: 2,
             title: 'Split Bills',
-            description: 'Split expenses with friends and settle up instantly.',
+            description: 'Share expenses with friends and family. Never forget who owes what.',
             icon: UsersIcon,
             color: theme.colors.chart2,
         },
         {
             id: 3,
             title: 'Smart Insights',
-            description: 'Get AI-powered insights to optimize your spending habits.',
+            description: 'Get AI-powered insights to understand your spending habits and save more.',
             icon: ChartIcon,
             color: theme.colors.chart3,
         },
@@ -65,57 +67,82 @@ export function OnboardingScreen({ onComplete }: Props) {
         onComplete();
     };
 
-    const slide = onboardingSlides[currentSlide];
-    const IconComponent = slide.icon;
+    const handleDotPress = (index: number) => {
+        setCurrentSlide(index);
+        scrollRef.current?.scrollTo({
+            x: index * width,
+            animated: true,
+        });
+    };
 
     return (
         <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
+            <StatusBar barStyle={theme.mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={theme.colors.background} />
+
             <View style={styles.container}>
-                <View style={styles.header}>
+                <View style={[styles.header, { paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 16) : 16 }]}>
                     <TouchableOpacity onPress={handleSkip}>
-                        <Text style={[styles.skipText, { color: theme.colors.textMuted }]}>Skip</Text>
+                        <Text style={[styles.skipText, { color: theme.colors.primary }]}>Skip</Text>
                     </TouchableOpacity>
                 </View>
 
                 <ScrollView
                     ref={scrollRef}
+                    style={styles.scrollView}
+                    contentContainerStyle={styles.scrollContent}
                     horizontal
                     pagingEnabled
                     showsHorizontalScrollIndicator={false}
+                    scrollEventThrottle={16}
                     onMomentumScrollEnd={e => {
                         const index = Math.round(e.nativeEvent.contentOffset.x / width);
                         setCurrentSlide(index);
                     }}>
-                    {onboardingSlides.map(() => (
-                        <View key={slide.id} style={styles.slide}>
-                            <View style={[styles.iconContainer, { backgroundColor: slide.color }]}>
-                                <IconComponent size={64} color="#FFFFFF" />
+                    {onboardingSlides.map((slide) => (
+                        <View key={slide.id} style={{ width }}>
+                            <View style={styles.slideContent}>
+                                <View style={[styles.iconContainer, { backgroundColor: slide.color }]}>
+                                    <View style={styles.iconInner}>
+                                        <slide.icon size={64} color="#FFFFFF" />
+                                    </View>
+                                </View>
+
+                                <Text style={[styles.title, { color: theme.colors.text }]}>{slide.title}</Text>
+
+                                <Text style={[styles.description, { color: theme.colors.textMuted }]}>
+                                    {slide.description}
+                                </Text>
                             </View>
-                            <Text style={[styles.title, { color: theme.colors.text }]}>{slide.title}</Text>
-                            <Text style={[styles.description, { color: theme.colors.textMuted }]}>{slide.description}</Text>
                         </View>
                     ))}
                 </ScrollView>
 
-                <View style={styles.footer}>
-                    <View style={styles.dots}>
+                <View style={[styles.footer, { backgroundColor: theme.colors.background }]}>
+                    <View style={styles.dotsContainer}>
                         {onboardingSlides.map((_, index) => (
-                            <View
+                            <TouchableOpacity
                                 key={index}
-                                style={[
-                                    styles.dot,
-                                    { backgroundColor: theme.colors.border },
-                                    index === currentSlide && { backgroundColor: theme.colors.primary, width: 24 },
-                                ]}
-                            />
+                                onPress={() => handleDotPress(index)}
+                                activeOpacity={0.7}>
+                                <View
+                                    style={[
+                                        styles.dot,
+                                        { backgroundColor: theme.colors.border },
+                                        index === currentSlide && {
+                                            backgroundColor: theme.colors.primary,
+                                            width: 28,
+                                        },
+                                    ]}
+                                />
+                            </TouchableOpacity>
                         ))}
                     </View>
 
+
                     <PrimaryButton
-                        label={
-                            currentSlide === onboardingSlides.length - 1 ? 'Get Started' : 'Next'
-                        }
+                        label={currentSlide === onboardingSlides.length - 1 ? 'Get Started' : 'Next'}
                         onPress={handleNext}
+                        icon={currentSlide === onboardingSlides.length - 1 ? undefined : <ChevronRightIcon color="#FFFFFF" size={18} />}
                     />
                 </View>
             </View>
@@ -129,56 +156,100 @@ const styles = StyleSheet.create({
     },
     container: {
         flex: 1,
-        paddingHorizontal: spacing.lg,
-        paddingVertical: spacing.xl,
+    },
+    scrollView: {
+        flex: 1,
+    },
+    scrollContent: {
+        flexGrow: 1,
+        paddingBottom: 160,
     },
     header: {
         flexDirection: 'row',
         justifyContent: 'flex-end',
-        marginBottom: spacing.xl,
+        paddingHorizontal: spacing.lg,
+        paddingBottom: spacing.lg,
+    },
+    skipButton: {
+        borderWidth: 1,
+        borderRadius: radius.lg,
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.sm,
+        backgroundColor: 'rgba(0, 0, 0, 0.05)',
     },
     skipText: {
         fontSize: 16,
-        fontWeight: '600',
+        fontWeight: '700',
     },
-    slide: {
-        width,
-        alignItems: 'center',
+    slideContent: {
+        flex: 1,
         justifyContent: 'center',
+        alignItems: 'center',
         paddingHorizontal: spacing.lg,
+        paddingVertical: spacing.xxl,
     },
     iconContainer: {
-        width: 120,
-        height: 120,
-        borderRadius: 60,
+        width: 160,
+        height: 160,
+        borderRadius: 80,
         justifyContent: 'center',
         alignItems: 'center',
         marginBottom: spacing.xxxl,
+        elevation: 8,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.15,
+        shadowRadius: 12,
+    },
+    iconInner: {
+        width: 112,
+        height: 112,
+        borderRadius: 56,
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: 'rgba(255,255,255,0.18)',
     },
     title: {
-        fontSize: 28,
+        fontSize: 24,
         fontWeight: '700',
-        marginBottom: spacing.md,
+        marginBottom: spacing.lg,
         textAlign: 'center',
     },
     description: {
-        fontSize: 16,
+        fontSize: 14,
         textAlign: 'center',
-        lineHeight: 24,
-        marginBottom: spacing.xxxl,
+        lineHeight: 22,
+        marginBottom: spacing.xxl,
+        maxWidth: width - spacing.lg * 2,
     },
     footer: {
-        marginTop: spacing.xl,
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
+        paddingHorizontal: spacing.lg,
+        paddingTop: spacing.lg,
+        paddingBottom: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 20) + 20 : 24,
+        gap: spacing.lg,
+        borderTopWidth: 1,
+        borderTopColor: '#E5E7EB',
+        zIndex: 1,
     },
-    dots: {
+    dotsContainer: {
         flexDirection: 'row',
         justifyContent: 'center',
-        marginBottom: spacing.xl,
+        gap: spacing.md,
     },
     dot: {
-        width: 8,
-        height: 8,
-        borderRadius: 4,
-        marginHorizontal: spacing.sm,
+        width: 10,
+        height: 10,
+        borderRadius: 5,
+    },
+    progressText: {
+        alignItems: 'center',
+    },
+    slideCounter: {
+        fontSize: 13,
+        fontWeight: '600',
     },
 });

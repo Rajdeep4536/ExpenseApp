@@ -1,7 +1,7 @@
 import React from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 import {AppCard} from './AppCard';
-import {colors} from '../theme/colors';
+import {useTheme} from '../theme/ThemeContext';
 
 type Props = {
   balance: number;
@@ -12,23 +12,30 @@ type Props = {
 };
 
 export function GroupCard({balance, Icon, lastActivity, members, name}: Props) {
+  const {theme} = useTheme();
   const balanceText =
     balance > 0 ? `+₹${balance.toLocaleString('en-IN')}` : balance < 0 ? `-₹${Math.abs(balance).toLocaleString('en-IN')}` : 'Settled';
   const balanceColor =
-    balance > 0 ? colors.success : balance < 0 ? colors.danger : colors.textMuted;
+    balance > 0
+      ? theme.colors.success
+      : balance < 0
+        ? theme.colors.danger
+        : theme.colors.textMuted;
 
   return (
     <AppCard style={styles.card}>
-      <View style={styles.iconWrap}>
-        <Icon color={colors.accentForeground} size={22} />
+      <View style={[styles.iconWrap, {backgroundColor: theme.colors.accent}]}>
+        <Icon color={theme.colors.accentForeground} size={22} />
       </View>
       <View style={styles.info}>
         <View style={styles.row}>
-          <Text style={styles.name}>{name}</Text>
+          <Text style={[styles.name, {color: theme.colors.text}]}>{name}</Text>
           <Text style={[styles.balance, {color: balanceColor}]}>{balanceText}</Text>
         </View>
-        <Text style={styles.members}>{members} members</Text>
-        <Text numberOfLines={1} style={styles.activity}>
+        <Text style={[styles.members, {color: theme.colors.textMuted}]}>
+          {members} members
+        </Text>
+        <Text numberOfLines={1} style={[styles.activity, {color: theme.colors.textSoft}]}>
           {lastActivity}
         </Text>
       </View>
@@ -45,7 +52,6 @@ const styles = StyleSheet.create({
   },
   iconWrap: {
     alignItems: 'center',
-    backgroundColor: colors.accent,
     borderRadius: 16,
     height: 48,
     justifyContent: 'center',
@@ -61,7 +67,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   name: {
-    color: colors.text,
     fontSize: 15,
     fontWeight: '700',
   },
@@ -70,12 +75,10 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   members: {
-    color: colors.textMuted,
     fontSize: 12,
     marginTop: 4,
   },
   activity: {
-    color: colors.textSoft,
     fontSize: 12,
     marginTop: 6,
   },

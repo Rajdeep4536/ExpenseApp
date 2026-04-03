@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { colors } from '../theme/colors';
+import { useTheme } from '../theme/ThemeContext';
 import { radius, shadows } from '../theme/theme';
 import { ChartIcon, HomeIcon, PlusIcon, UsersIcon, UserIcon } from '../components/icons/AppIcons';
 import { PressableScale } from '../components/PressableScale';
@@ -27,6 +27,7 @@ function TabItem({
   onPress: () => void;
   routeName: keyof typeof icons;
 }) {
+  const { theme } = useTheme();
   const Icon = icons[routeName];
   const animated = useRef(new Animated.Value(isFocused ? 1 : 0)).current;
 
@@ -58,12 +59,18 @@ function TabItem({
         ]}>
         {isSpecial ? (
           <View style={[styles.specialButton, shadows.floating]}>
-            <Icon color={colors.surface} size={24} />
+            <Icon color={theme.colors.surface} size={24} />
           </View>
         ) : (
           <>
-            <Icon color={isFocused ? colors.primary : colors.textMuted} size={20} />
-            <Text style={[styles.label, isFocused && styles.activeLabel]}>{label}</Text>
+            <Icon color={isFocused ? theme.colors.primary : theme.colors.textMuted} size={20} />
+            <Text
+              style={[
+                styles.label,
+                { color: isFocused ? theme.colors.primary : theme.colors.textMuted },
+              ]}>
+              {label}
+            </Text>
           </>
         )}
       </Animated.View>
@@ -72,9 +79,19 @@ function TabItem({
 }
 
 export function CustomTabBar({ navigation, state }: BottomTabBarProps) {
+  const { theme } = useTheme();
+
   return (
     <View style={styles.container}>
-      <View style={[styles.tabBar, shadows.card]}>
+      <View
+        style={[
+          styles.tabBar,
+          {
+            backgroundColor: theme.colors.surface,
+            borderColor: theme.colors.border,
+          },
+          shadows.card,
+        ]}>
         {state.routes.map((route, index) => (
           <TabItem
             key={route.key}
@@ -93,23 +110,20 @@ export function CustomTabBar({ navigation, state }: BottomTabBarProps) {
 const styles = StyleSheet.create({
   container: {
     backgroundColor: 'transparent',
-    bottom: 16,
-    left: 16,
+    bottom: 0,
+    left: 0,
     position: 'absolute',
-    right: 16,
+    right: 0,
   },
   tabBar: {
     alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: 28,
-    borderWidth: 1,
+    borderTopWidth: 1,
     flexDirection: 'row',
-    height: 78,
+    height: 80,
     justifyContent: 'space-around',
-    paddingBottom: 8,
-    paddingHorizontal: 8,
-    paddingTop: 6,
+    paddingBottom: 20,
+    paddingHorizontal: 16,
+    paddingTop: 8,
   },
   item: {
     alignItems: 'center',
@@ -121,22 +135,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   specialContainer: {
-    marginTop: -28,
+    marginTop: -24,
   },
   specialButton: {
     alignItems: 'center',
-    backgroundColor: colors.primary,
+    backgroundColor: '#3B51D3',
     borderRadius: radius.pill,
-    height: 60,
+    height: 48,
     justifyContent: 'center',
-    width: 60,
+    width: 48,
   },
   label: {
-    color: colors.textMuted,
     fontSize: 10,
-    fontWeight: '700',
-  },
-  activeLabel: {
-    color: colors.primary,
+    fontWeight: '500',
   },
 });

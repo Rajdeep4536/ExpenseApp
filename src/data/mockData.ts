@@ -20,10 +20,10 @@ export const homeCategories = [
 ];
 
 export const transactions = [
-  {id: '1', name: 'Swiggy', time: 'Today, 2:30 PM', amount: -249, Icon: UtensilsIcon},
-  {id: '2', name: 'Uber', time: 'Today, 10:15 AM', amount: -185, Icon: CarIcon},
-  {id: '3', name: 'Amazon', time: 'Yesterday', amount: -1299, Icon: ShoppingBagIcon},
-  {id: '4', name: 'Zomato', time: 'Yesterday', amount: -450, Icon: UtensilsIcon},
+  {id: '1', name: 'Swiggy', time: 'Today, 2:30 PM', amount: -249, category: 'Food', paymentMethod: 'UPI', merchantColor: colors.warning, Icon: UtensilsIcon},
+  {id: '2', name: 'Uber', time: 'Today, 10:15 AM', amount: -185, category: 'Travel', paymentMethod: 'UPI', merchantColor: '#111111', Icon: CarIcon},
+  {id: '3', name: 'Amazon', time: 'Yesterday', amount: -1299, category: 'Shopping', paymentMethod: 'Card', merchantColor: '#EDB200', Icon: ShoppingBagIcon},
+  {id: '4', name: 'Zomato', time: 'Yesterday', amount: -450, category: 'Food', paymentMethod: 'UPI', merchantColor: colors.danger, Icon: UtensilsIcon},
 ];
 
 export const groups = [

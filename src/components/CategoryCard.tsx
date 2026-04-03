@@ -1,7 +1,7 @@
 import React from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 import {AppCard} from './AppCard';
-import {colors} from '../theme/colors';
+import {useTheme} from '../theme/ThemeContext';
 import {radius} from '../theme/theme';
 import {formatCurrency} from '../utils/currency';
 
@@ -13,13 +13,17 @@ type Props = {
 };
 
 export function CategoryCard({amount, color, name, percentage}: Props) {
+  const {theme} = useTheme();
+
   return (
     <AppCard style={styles.card}>
       <View style={[styles.badge, {backgroundColor: color}]}>
         <Text style={styles.badgeText}>{percentage}%</Text>
       </View>
-      <Text style={styles.name}>{name}</Text>
-      <Text style={styles.amount}>{formatCurrency(amount)}</Text>
+      <Text style={[styles.name, {color: theme.colors.textMuted}]}>{name}</Text>
+      <Text style={[styles.amount, {color: theme.colors.text}]}>
+        {formatCurrency(amount)}
+      </Text>
     </AppCard>
   );
 }
@@ -31,24 +35,22 @@ const styles = StyleSheet.create({
   },
   badge: {
     alignItems: 'center',
-    borderRadius: radius.sm,
-    height: 34,
+    borderRadius: radius.md,
+    height: 36,
     justifyContent: 'center',
     marginBottom: 10,
-    width: 34,
+    width: 36,
   },
   badgeText: {
-    color: colors.surface,
+    color: '#FFFFFF',
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   name: {
-    color: colors.textMuted,
     fontSize: 12,
   },
   amount: {
-    color: colors.text,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
     marginTop: 4,
   },

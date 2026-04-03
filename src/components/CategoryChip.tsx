@@ -1,7 +1,7 @@
 import React from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 import {PressableScale} from './PressableScale';
-import {colors} from '../theme/colors';
+import {useTheme} from '../theme/ThemeContext';
 import {radius} from '../theme/theme';
 
 type Props = {
@@ -19,17 +19,33 @@ export function CategoryChip({
   label,
   onPress,
 }: Props) {
+  const {theme} = useTheme();
+
   return (
     <PressableScale onPress={onPress} scaleTo={0.94} style={styles.wrapper}>
-      <View style={[styles.container, isSelected ? styles.selected : styles.unselected]}>
+      <View
+        style={[
+          styles.container,
+          isSelected
+            ? {backgroundColor: theme.colors.primary}
+            : {
+                backgroundColor: theme.colors.surface,
+                borderColor: theme.colors.border,
+                borderWidth: 1,
+              },
+        ]}>
         <View
           style={[
             styles.iconWrap,
             {backgroundColor: isSelected ? 'rgba(255,255,255,0.18)' : color},
           ]}>
-          <Icon color={colors.surface} size={16} />
+          <Icon color="#FFFFFF" size={16} />
         </View>
-        <Text style={[styles.label, isSelected ? styles.selectedLabel : styles.unselectedLabel]}>
+        <Text
+          style={[
+            styles.label,
+            {color: isSelected ? theme.colors.surface : theme.colors.text},
+          ]}>
           {label}
         </Text>
       </View>
@@ -44,35 +60,21 @@ const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
     borderRadius: radius.md,
-    minHeight: 86,
+    minHeight: 84,
     paddingHorizontal: 8,
     paddingVertical: 12,
   },
-  selected: {
-    backgroundColor: colors.primary,
-  },
-  unselected: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-  },
   iconWrap: {
     alignItems: 'center',
-    borderRadius: radius.sm,
-    height: 34,
+    borderRadius: 10,
+    height: 32,
     justifyContent: 'center',
     marginBottom: 8,
-    width: 34,
+    width: 32,
   },
   label: {
     fontSize: 10,
-    fontWeight: '700',
+    fontWeight: '600',
     textAlign: 'center',
-  },
-  selectedLabel: {
-    color: colors.surface,
-  },
-  unselectedLabel: {
-    color: colors.text,
   },
 });
