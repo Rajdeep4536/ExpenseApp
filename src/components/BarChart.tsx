@@ -14,7 +14,7 @@ type Props = {
 
 export function BarChart({data}: Props) {
   const {theme} = useTheme();
-  const max = Math.max(...data.map(item => item.amount));
+  const max = Math.max(...data.map(item => item.amount), 1);
 
   return (
     <View style={styles.row}>

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View, Text } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
 import { WalletIcon } from '../components/icons/AppIcons';
@@ -21,29 +21,8 @@ export function SplashScreen({ onFinish }: Props) {
     const dot2Scale = useRef(new Animated.Value(1)).current;
     const dot3Scale = useRef(new Animated.Value(1)).current;
 
-    useEffect(() => {
-        Animated.parallel([
-            Animated.timing(fadeAnim, {
-                toValue: 1,
-                duration: 800,
-                useNativeDriver: true,
-            }),
-            Animated.timing(scaleAnim, {
-                toValue: 1,
-                duration: 800,
-                useNativeDriver: true,
-            }),
-        ]).start();
-
-        // Start the dot animation
-        startDotAnimation();
-
-        const timer = setTimeout(onFinish, 2000);
-        return () => clearTimeout(timer);
-    }, [fadeAnim, scaleAnim, onFinish]);
-
-    const startDotAnimation = () => {
-        const animateDot = (opacity: Animated.Value, scale: Animated.Value, delay: number) => {
+    const startDotAnimation = useCallback(() => {
+        const animateDot = (opacity: Animated.Value, scale: Animated.Value, _delay: number) => {
             Animated.loop(
                 Animated.sequence([
                     Animated.parallel([
@@ -77,7 +56,27 @@ export function SplashScreen({ onFinish }: Props) {
         animateDot(dot1Opacity, dot1Scale, 0);
         setTimeout(() => animateDot(dot2Opacity, dot2Scale, 0), 200);
         setTimeout(() => animateDot(dot3Opacity, dot3Scale, 0), 400);
-    };
+    }, [dot1Opacity, dot1Scale, dot2Opacity, dot2Scale, dot3Opacity, dot3Scale]);
+
+    useEffect(() => {
+        Animated.parallel([
+            Animated.timing(fadeAnim, {
+                toValue: 1,
+                duration: 800,
+                useNativeDriver: true,
+            }),
+            Animated.timing(scaleAnim, {
+                toValue: 1,
+                duration: 800,
+                useNativeDriver: true,
+            }),
+        ]).start();
+
+        startDotAnimation();
+
+        const timer = setTimeout(onFinish, 2000);
+        return () => clearTimeout(timer);
+    }, [fadeAnim, scaleAnim, onFinish, startDotAnimation]);
 
     return (
         <View style={[styles.container, { backgroundColor: theme.colors.primary }]}>

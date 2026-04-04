@@ -12,7 +12,14 @@ export function AppCard({children, elevated = true, style, ...rest}: Props) {
   const { theme } = useTheme();
 
   return (
-    <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }, elevated && shadows.card, style]} {...rest}>
+    <View
+      style={[
+        styles.card,
+        { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+        elevated && shadows.card,
+        style,
+      ]}
+      {...rest}>
       {children}
     </View>
   );

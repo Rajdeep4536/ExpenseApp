@@ -2,6 +2,7 @@ import React from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 import Svg, {Circle} from 'react-native-svg';
 import {useTheme} from '../theme/ThemeContext';
+import {formatCurrency} from '../utils/currency';
 
 type Item = {
   color: string;
@@ -11,6 +12,7 @@ type Item = {
 
 type Props = {
   data: Item[];
+  totalAmount?: number;
 };
 
 const SIZE = 104;
@@ -18,7 +20,7 @@ const STROKE = 14;
 const RADIUS = 35;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-export function DonutChart({data}: Props) {
+export function DonutChart({data, totalAmount = 0}: Props) {
   const {theme} = useTheme();
   let offset = 0;
 
@@ -57,7 +59,7 @@ export function DonutChart({data}: Props) {
           })}
         </Svg>
         <View style={styles.center}>
-          <Text style={styles.total}>₹12.4k</Text>
+          <Text style={styles.total}>{formatCurrency(totalAmount)}</Text>
           <Text style={styles.totalLabel}>Total</Text>
         </View>
       </View>

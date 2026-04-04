@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
 import { AnimatedScreen } from '../components/AnimatedScreen';
@@ -7,11 +7,33 @@ import { BarChart } from '../components/BarChart';
 import { DonutChart } from '../components/DonutChart';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { CalendarIcon, TrendingDownIcon, TrendingUpIcon } from '../components/icons/AppIcons';
-import { categoryBreakdown, monthlySpending } from '../data/mockData';
+import { useExpenseStore } from '../store/expenseStore';
+import { formatCurrency } from '../utils/currency';
 import { spacing, radius } from '../theme/theme';
 
 export function InsightsScreen() {
   const { theme } = useTheme();
+  const categoryBreakdown = useExpenseStore(store => store.categoryBreakdown);
+  const weeklyData = useExpenseStore(store => store.weeklyData);
+  const totalExpenses = useExpenseStore(store => store.totalExpenses);
+  const dailyAverage = useExpenseStore(store => store.dailyAverage);
+  const monthOverMonthChange = useExpenseStore(store => store.monthOverMonthChange);
+
+  const comparisonLabel = useMemo(() => {
+    if (monthOverMonthChange === 0) {
+      return '0%';
+    }
+
+    return `${monthOverMonthChange > 0 ? '+' : ''}${monthOverMonthChange}%`;
+  }, [monthOverMonthChange]);
+
+  const savingsLabel = useMemo(() => {
+    if (monthOverMonthChange >= 0) {
+      return 'Spending increased this month';
+    }
+
+    return `You saved ${formatCurrency(Math.round((Math.abs(monthOverMonthChange) / 100) * totalExpenses))}`;
+  }, [monthOverMonthChange, totalExpenses]);
 
   return (
     <ScreenContainer>
@@ -27,8 +49,8 @@ export function InsightsScreen() {
               <TrendingDownIcon color={theme.colors.success} size={16} />
               <Text style={[styles.statLabel, { color: theme.colors.textMuted }]}>vs Last Month</Text>
             </View>
-            <Text style={[styles.statValue, { color: theme.colors.success }]}>-12%</Text>
-            <Text style={[styles.statHint, { color: theme.colors.textMuted }]}>You saved ₹1,550</Text>
+            <Text style={[styles.statValue, { color: monthOverMonthChange <= 0 ? theme.colors.success : theme.colors.danger }]}>{comparisonLabel}</Text>
+            <Text style={[styles.statHint, { color: theme.colors.textMuted }]}>{savingsLabel}</Text>
           </AppCard>
 
           <AppCard style={styles.statCard}>
@@ -36,19 +58,19 @@ export function InsightsScreen() {
               <CalendarIcon color={theme.colors.primary} size={16} />
               <Text style={[styles.statLabel, { color: theme.colors.textMuted }]}>Daily Average</Text>
             </View>
-            <Text style={[styles.statValue, { color: theme.colors.text }]}>₹415</Text>
-            <Text style={[styles.statHint, { color: theme.colors.textMuted }]}>30 days tracked</Text>
+            <Text style={[styles.statValue, { color: theme.colors.text }]}>{formatCurrency(dailyAverage)}</Text>
+            <Text style={[styles.statHint, { color: theme.colors.textMuted }]}>Last 7 days tracked</Text>
           </AppCard>
         </View>
 
         <AppCard style={styles.block}>
-          <Text style={[styles.blockTitle, { color: theme.colors.text }]}>Monthly Spending</Text>
-          <BarChart data={monthlySpending} />
+          <Text style={[styles.blockTitle, { color: theme.colors.text }]}>Weekly Spending</Text>
+          <BarChart data={weeklyData} />
         </AppCard>
 
         <AppCard style={styles.block}>
           <Text style={[styles.blockTitle, { color: theme.colors.text }]}>Category Breakdown</Text>
-          <DonutChart data={categoryBreakdown} />
+          <DonutChart data={categoryBreakdown} totalAmount={totalExpenses} />
         </AppCard>
 
         <AppCard style={[styles.insightCard, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>

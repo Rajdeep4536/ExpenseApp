@@ -14,6 +14,15 @@ const icons = {
   Profile: UserIcon,
 };
 
+const hiddenRoutes = new Set([
+  'EditExpense',
+  'ProfileInformation',
+  'ProfileNotifications',
+  'ProfilePrivacy',
+  'ProfileExport',
+  'ProfileHelp',
+]);
+
 function TabItem({
   isFocused,
   isSpecial,
@@ -80,6 +89,13 @@ function TabItem({
 
 export function CustomTabBar({ navigation, state }: BottomTabBarProps) {
   const { theme } = useTheme();
+  const currentRoute = state.routes[state.index];
+
+  if (currentRoute?.name && hiddenRoutes.has(currentRoute.name)) {
+    return null;
+  }
+
+  const visibleRoutes = state.routes.filter(route => route.name in icons);
 
   return (
     <View style={styles.container}>
@@ -92,10 +108,10 @@ export function CustomTabBar({ navigation, state }: BottomTabBarProps) {
           },
           shadows.card,
         ]}>
-        {state.routes.map((route, index) => (
+        {visibleRoutes.map(route => (
           <TabItem
             key={route.key}
-            isFocused={state.index === index}
+            isFocused={state.routes[state.index]?.key === route.key}
             isSpecial={route.name === 'AddExpense'}
             label={route.name === 'AddExpense' ? '' : route.name}
             onPress={() => navigation.navigate(route.name)}

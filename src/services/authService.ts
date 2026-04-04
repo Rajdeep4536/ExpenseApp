@@ -1,5 +1,6 @@
 import auth, { FirebaseAuthTypes } from '@react-native-firebase/auth';
 import firestore from '@react-native-firebase/firestore';
+import { DEFAULT_NOTIFICATION_SETTINGS, getProfileNameFromUser } from '../utils/profile';
 
 /**
  * Create user document in Firestore after successful authentication
@@ -16,12 +17,24 @@ export const createUserDocument = async (
 
         if (!userSnapshot.exists) {
             await userRef.set({
+                avatarUrl: '',
                 email,
+                name: getProfileNameFromUser({ displayName: null, email }),
+                notifications: DEFAULT_NOTIFICATION_SETTINGS,
+                phone: '',
                 createdAt: firestore.FieldValue.serverTimestamp(),
                 updatedAt: firestore.FieldValue.serverTimestamp(),
             });
             console.log('User document created in Firestore');
         } else {
+            await userRef.set({
+                avatarUrl: '',
+                email,
+                name: getProfileNameFromUser({ displayName: null, email }),
+                notifications: DEFAULT_NOTIFICATION_SETTINGS,
+                phone: '',
+                updatedAt: firestore.FieldValue.serverTimestamp(),
+            }, { merge: true });
             console.log('User document already exists');
         }
     } catch (error) {
@@ -58,10 +71,3 @@ export const signOutUser = async (): Promise<void> => {
     }
 };
 
-/**
- * Get user's email from auth
- */
-export const getUserEmail = (): string | null => {
-    const user = getCurrentUser();
-    return user?.email || null;
-};

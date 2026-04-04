@@ -1,9 +1,15 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
+import { formatCurrency } from '../utils/currency';
 import { radius, shadows, spacing } from '../theme/theme';
 
-export function BalanceCard() {
+type Props = {
+  amount?: number;
+  badgeText?: string;
+};
+
+export function BalanceCard({ amount = 0, badgeText = 'No change vs last month' }: Props) {
   const { theme } = useTheme();
 
   return (
@@ -12,9 +18,9 @@ export function BalanceCard() {
       <View style={styles.orbSmall} />
       <View style={styles.content}>
         <Text style={styles.label}>Total Spent This Month</Text>
-        <Text style={styles.amount}>₹12,450</Text>
+        <Text style={styles.amount}>{formatCurrency(amount)}</Text>
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>↓ 12% vs last month</Text>
+          <Text style={styles.badgeText}>{badgeText}</Text>
         </View>
       </View>
     </View>

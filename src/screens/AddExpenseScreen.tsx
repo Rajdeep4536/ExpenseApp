@@ -1,16 +1,20 @@
 import React, { useMemo, useState } from 'react';
+import { Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
 import { AnimatedScreen } from '../components/AnimatedScreen';
 import { AppCard } from '../components/AppCard';
-import { CategoryChip } from '../components/CategoryChip';
+import { CategorySelector } from '../components/CategorySelector';
+import { ExpenseDatePicker } from '../components/ExpenseDatePicker';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { SectionHeader } from '../components/SectionHeader';
 import { CheckIcon, CloseIcon } from '../components/icons/AppIcons';
 import { expenseCategories } from '../data/mockData';
+import { createExpense } from '../store/expenseStore';
 import { radius, spacing } from '../theme/theme';
+import { getTodayExpenseDate } from '../utils/expenseDisplay';
 
 export function AddExpenseScreen() {
   const navigation = useNavigation<any>();
@@ -18,30 +22,49 @@ export function AddExpenseScreen() {
   const [amount, setAmount] = useState('');
   const [notes, setNotes] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [date, setDate] = useState(getTodayExpenseDate());
   const [saved, setSaved] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   const isReady = useMemo(
-    () => amount.trim().length > 0 && Boolean(selectedCategory),
-    [amount, selectedCategory],
+    () => amount.trim().length > 0 && Boolean(selectedCategory) && date.trim().length > 0,
+    [amount, date, selectedCategory],
   );
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!isReady) {
       return;
     }
 
-    setSaved(true);
-    setTimeout(() => {
-      setAmount('');
-      setNotes('');
-      setSelectedCategory(null);
-      setSaved(false);
-    }, 1400);
-  };
+    const categoryName = expenseCategories.find(category => category.id === selectedCategory)?.name ?? 'Other';
 
+    try {
+      setIsSaving(true);
+      await createExpense({
+        amount: Number(amount),
+        category: categoryName,
+        note: notes,
+        paymentMethod: 'UPI',
+        date,
+      });
+      setSaved(true);
+      setTimeout(() => {
+        setAmount('');
+        setNotes('');
+        setDate(getTodayExpenseDate());
+        setSelectedCategory(null);
+        setSaved(false);
+        navigation.navigate('Home' as never);
+      }, 900);
+    } catch {
+      Alert.alert('Unable to save', 'Your expense could not be saved. Please try again.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
   return (
     <ScreenContainer>
-      <AnimatedScreen>
+      <AnimatedScreen preset="modal">
         <View style={styles.headerRow}>
           <View>
             <Text style={[styles.eyebrow, { color: theme.colors.textMuted }]}>New Expense</Text>
@@ -71,18 +94,15 @@ export function AddExpenseScreen() {
 
         <View style={styles.section}>
           <SectionHeader title="Select Category" />
-          <View style={styles.categoryGrid}>
-            {expenseCategories.map(category => (
-              <CategoryChip
-                key={category.id}
-                Icon={category.Icon}
-                color={category.color}
-                isSelected={selectedCategory === category.id}
-                label={category.name}
-                onPress={() => setSelectedCategory(category.id)}
-              />
-            ))}
-          </View>
+          <CategorySelector
+            onSelectCategory={setSelectedCategory}
+            selectedCategory={selectedCategory}
+          />
+        </View>
+
+        <View style={styles.section}>
+          <SectionHeader title="Date" />
+          <ExpenseDatePicker onChange={setDate} value={date} />
         </View>
 
         <View style={styles.section}>
@@ -101,9 +121,9 @@ export function AddExpenseScreen() {
 
         <View style={styles.footer}>
           <PrimaryButton
-            disabled={!isReady}
+            disabled={!isReady || isSaving}
             icon={saved ? <CheckIcon color={theme.colors.surface} size={18} /> : undefined}
-            label={saved ? 'Saved!' : 'Save Expense'}
+            label={saved ? 'Saved!' : isSaving ? 'Saving...' : 'Save Expense'}
             onPress={handleSave}
             success={saved}
           />
@@ -168,12 +188,6 @@ const styles = StyleSheet.create({
   },
   section: {
     marginTop: spacing.lg,
-  },
-  categoryGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    justifyContent: 'space-between',
   },
   notesInput: {
     borderRadius: radius.md,

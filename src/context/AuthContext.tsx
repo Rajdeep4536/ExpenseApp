@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
 import { FirebaseAuthTypes } from '@react-native-firebase/auth';
 import auth from '@react-native-firebase/auth';
 import {
@@ -6,6 +6,7 @@ import {
     createUserDocument,
     signOutUser,
 } from '../services/authService';
+import { resetExpenseStore } from '../store/expenseStore';
 
 interface AuthContextType {
     user: FirebaseAuthTypes.User | null;
@@ -37,12 +38,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
         const unsubscribe = subscribeToAuthState((authUser) => {
             setUser(authUser);
             setLoading(false);
+            if (!authUser) {
+                resetExpenseStore();
+            }
         });
 
         return unsubscribe;
     }, []);
 
-    const loginWithEmail = async (email: string, password: string) => {
+    const loginWithEmail = useCallback(async (email: string, password: string) => {
         try {
             setError('');
             setAuthLoading(true);
@@ -74,9 +78,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
             setError(errorMessage);
             throw new Error(errorMessage);
         }
-    };
+    }, []);
 
-    const signupWithEmail = async (email: string, password: string) => {
+    const signupWithEmail = useCallback(async (email: string, password: string) => {
         try {
             setError('');
             setAuthLoading(true);
@@ -115,9 +119,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
             setError(errorMessage);
             throw new Error(errorMessage);
         }
-    };
+    }, []);
 
-    const logout = async () => {
+    const logout = useCallback(async () => {
         try {
             setError('');
             await signOutUser();
@@ -125,13 +129,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
             setError(err.message || 'Failed to logout');
             throw err;
         }
-    };
+    }, []);
 
-    const clearError = () => {
+    const clearError = useCallback(() => {
         setError('');
-    };
+    }, []);
 
-    const value: AuthContextType = {
+    const value: AuthContextType = useMemo(() => ({
         user,
         loading,
         error,
@@ -140,7 +144,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         signupWithEmail,
         logout,
         clearError,
-    };
+    }), [user, loading, error, authLoading, loginWithEmail, signupWithEmail, logout, clearError]);
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

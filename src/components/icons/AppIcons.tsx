@@ -281,3 +281,34 @@ export const PenIcon = createIcon(({ color, strokeWidth }) => (
     <Path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
   </>
 ));
+
+export const TrashIcon = createIcon(({ color, strokeWidth }) => (
+  <>
+    <Path d="M3 6h18" stroke={color} strokeLinecap="round" strokeWidth={strokeWidth} />
+    <Path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
+    <Path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
+    <Path d="M10 11v6" stroke={color} strokeLinecap="round" strokeWidth={strokeWidth} />
+    <Path d="M14 11v6" stroke={color} strokeLinecap="round" strokeWidth={strokeWidth} />
+  </>
+));
+
+export const PhoneIcon = createIcon(({ color, strokeWidth }) => (
+  <Path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.78.63 2.62a2 2 0 0 1-.45 2.11L8 9.91a16 16 0 0 0 6.09 6.09l1.46-1.29a2 2 0 0 1 2.11-.45c.84.3 1.72.51 2.62.63A2 2 0 0 1 22 16.92z" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
+));
+
+export const CameraIcon = createIcon(({ color, strokeWidth }) => (
+  <>
+    <Path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
+    <Circle cx="12" cy="13" r="4" stroke={color} strokeWidth={strokeWidth} />
+  </>
+));
+
+export const FileTextIcon = createIcon(({ color, strokeWidth }) => (
+  <>
+    <Path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
+    <Path d="M14 2v6h6" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
+    <Path d="M16 13H8" stroke={color} strokeLinecap="round" strokeWidth={strokeWidth} />
+    <Path d="M16 17H8" stroke={color} strokeLinecap="round" strokeWidth={strokeWidth} />
+    <Path d="M10 9H8" stroke={color} strokeLinecap="round" strokeWidth={strokeWidth} />
+  </>
+));

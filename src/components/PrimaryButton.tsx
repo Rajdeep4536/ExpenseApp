@@ -1,6 +1,6 @@
 import React from 'react';
 import {StyleSheet, Text, View} from 'react-native';
-import {PressableScale} from './PressableScale';
+import {AnimatedButton} from './AnimatedButton';
 import {useTheme} from '../theme/ThemeContext';
 import {radius, shadows} from '../theme/theme';
 
@@ -22,7 +22,7 @@ export function PrimaryButton({
   const {theme} = useTheme();
 
   return (
-    <PressableScale disabled={disabled} onPress={onPress} scaleTo={0.97}>
+    <AnimatedButton disabled={disabled} onPress={onPress} scaleTo={0.97}>
       <View
         style={[
           styles.button,
@@ -44,7 +44,7 @@ export function PrimaryButton({
           {label}
         </Text>
       </View>
-    </PressableScale>
+    </AnimatedButton>
   );
 }
 

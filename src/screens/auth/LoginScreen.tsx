@@ -30,7 +30,7 @@ type Props = {
     onAuthSuccess?: () => void;
 };
 
-export function LoginScreen({ onAuthSuccess, onBack }: Props) {
+export function LoginScreen({ onAuthSuccess, onBack: _onBack }: Props) {
     const { theme } = useTheme();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -60,7 +60,7 @@ export function LoginScreen({ onAuthSuccess, onBack }: Props) {
         }
     };
 
-    const isFormValid = email.trim() && password.trim() && (!isSignUp || (confirmPassword.trim() && password === confirmPassword));
+    const isFormValid = Boolean(email.trim() && password.trim() && (!isSignUp || (confirmPassword.trim() && password === confirmPassword)));
 
     return (
         <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
@@ -103,7 +103,6 @@ export function LoginScreen({ onAuthSuccess, onBack }: Props) {
                                 />
                             </View>
                         </View>
-
                         <View>
                             <View style={[styles.inputRow, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
                                 <LockIcon color={theme.colors.textMuted} size={18} />
