@@ -2,9 +2,12 @@ import { FirebaseAuthTypes } from '@react-native-firebase/auth';
 import { NotificationSettings } from '../types/profile';
 
 export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
+  pushEnabled: true,
   expenseReminders: true,
   budgetAlerts: true,
   weeklyReports: true,
+  inactivityNudges: true,
+  reminderHourLocal: 19,
 };
 
 export const getProfileNameFromUser = (

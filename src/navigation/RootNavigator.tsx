@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { View, StyleSheet } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NavigationContainer } from '@react-navigation/native';
 import { SplashScreen } from '../screens/SplashScreen';
+import { ForgotPasswordScreen } from '../screens/auth/ForgotPasswordScreen';
 import { LoginScreen } from '../screens/auth/LoginScreen';
 import { OnboardingScreen } from '../screens/onboarding/OnboardingScreen';
 import { AppNavigator } from './AppNavigator';
@@ -14,9 +15,13 @@ type AppState = 'splash' | 'onboarding' | 'auth' | 'app';
 /**
  * Inner navigation component that uses auth context
  */
+type AuthScreen = 'login' | 'forgotPassword';
+
 function NavigationContent() {
     const [appState, setAppState] = useState<AppState>('splash');
+    const [authScreen, setAuthScreen] = useState<AuthScreen>('login');
     const [onboardingCompleted, setOnboardingCompleted] = useState<boolean | null>(null);
+    const prevAppStateRef = useRef<AppState>(appState);
     const { user, loading } = useAuth();
     const { theme } = useTheme();
 
@@ -56,6 +61,13 @@ function NavigationContent() {
         }
     }, [appState, user, loading, onboardingCompleted]);
 
+    useEffect(() => {
+        if (appState === 'auth' && prevAppStateRef.current !== 'auth') {
+            setAuthScreen('login');
+        }
+        prevAppStateRef.current = appState;
+    }, [appState]);
+
     const handleSplashFinish = () => {
         // Check if user has completed onboarding (simplified: show onboarding on first login)
         setAppState('onboarding');
@@ -81,10 +93,15 @@ function NavigationContent() {
 
             {appState === 'auth' && (
                 <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-                    <LoginScreen
-                        onAuthSuccess={() => { }}
-                        onBack={() => setAppState('onboarding')}
-                    />
+                    {authScreen === 'login' ? (
+                        <LoginScreen
+                            onAuthSuccess={() => { }}
+                            onBack={() => setAppState('onboarding')}
+                            onForgotPassword={() => setAuthScreen('forgotPassword')}
+                        />
+                    ) : (
+                        <ForgotPasswordScreen onBackToLogin={() => setAuthScreen('login')} />
+                    )}
                 </View>
             )}
 

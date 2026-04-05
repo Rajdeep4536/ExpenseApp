@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { AnimatedScreen } from '../../components/AnimatedScreen';
 import { AppCard } from '../../components/AppCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { PressableScale } from '../../components/PressableScale';
-import { CameraIcon, CheckIcon, ChevronLeftIcon } from '../../components/icons/AppIcons';
+import { CheckIcon, ChevronLeftIcon } from '../../components/icons/AppIcons';
 import { ProfileHeader } from '../../components/profile/ProfileHeader';
 import { ProfileTextField } from '../../components/profile/ProfileTextField';
 import { updateUserProfile } from '../../services/profileService';
@@ -24,25 +24,47 @@ export function ProfileInformationScreen() {
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    if (!profile) {
+    if (profile) {
+      setName(profile.name);
+      setEmail(profile.email);
+      setPhone(profile.phone);
       return;
     }
 
-    setName(profile.name);
-    setEmail(profile.email);
-    setPhone(profile.phone);
-  }, [profile]);
+    if (user) {
+      setName(user.displayName || '');
+      setEmail(user.email || '');
+      setPhone(user.phoneNumber || '');
+    }
+  }, [profile, user]);
 
   const isDirty = useMemo(
-    () =>
-      name.trim() !== (profile?.name ?? '') ||
-      email.trim() !== (profile?.email ?? '') ||
-      phone.trim() !== (profile?.phone ?? ''),
-    [email, name, phone, profile?.email, profile?.name, profile?.phone],
+    () => {
+      const currentName = profile?.name ?? (user?.displayName ?? '');
+      const currentEmail = profile?.email ?? (user?.email ?? '');
+      const currentPhone = profile?.phone ?? (user?.phoneNumber ?? '');
+
+      return name.trim() !== currentName ||
+        email.trim() !== currentEmail ||
+        phone.trim() !== currentPhone;
+    },
+    [email, name, phone, profile, user],
   );
 
   const handleSave = async () => {
     if (!user) {
+      return;
+    }
+
+    // Validation
+    if (!name.trim()) {
+      Alert.alert('Validation Error', 'Name is required.');
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!email.trim() || !emailRegex.test(email.trim())) {
+      Alert.alert('Validation Error', 'Please enter a valid email address.');
       return;
     }
 
@@ -54,8 +76,9 @@ export function ProfileInformationScreen() {
         phone,
       });
       Alert.alert('Profile updated', 'Your changes have been saved successfully.');
-      navigation.goBack();
+      navigation.navigate('Profile');
     } catch (saveError: any) {
+      console.error('Error saving profile:', saveError);
       const message =
         saveError?.code === 'auth/requires-recent-login'
           ? 'For security, please log in again before updating your email address.'
@@ -66,11 +89,15 @@ export function ProfileInformationScreen() {
     }
   };
 
+  if (!user) {
+    return;
+  }
+
   return (
     <ScreenContainer>
       <AnimatedScreen preset="modal">
         <View style={styles.topRow}>
-          <PressableScale onPress={() => navigation.goBack()} style={styles.backButton}>
+          <PressableScale onPress={() => navigation.navigate('Profile')} style={styles.backButton}>
             <View style={[styles.iconButton, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
               <ChevronLeftIcon color={theme.colors.text} size={18} />
             </View>
@@ -87,19 +114,6 @@ export function ProfileInformationScreen() {
             email={profile?.email ?? user?.email ?? 'No email available'}
             name={profile?.name ?? 'SpendWise User'}
           />
-          <PressableScale
-            onPress={() =>
-              Alert.alert(
-                'Profile image',
-                'Image upload is ready for future storage integration. Your initials stay in sync for now.',
-              )
-            }
-            style={styles.avatarButton}>
-            <View style={[styles.avatarAction, { backgroundColor: theme.colors.surfaceAlt, borderColor: theme.colors.border }]}>
-              <CameraIcon color={theme.colors.text} size={16} />
-              <Text style={[styles.avatarActionText, { color: theme.colors.text }]}>Profile image</Text>
-            </View>
-          </PressableScale>
         </AppCard>
 
         <AppCard style={styles.formCard}>
@@ -113,7 +127,7 @@ export function ProfileInformationScreen() {
           />
           <ProfileTextField
             autoCapitalize="none"
-            editable={!loading}
+            editable={false}
             keyboardType="email-address"
             label="Email"
             onChangeText={setEmail}
@@ -133,7 +147,7 @@ export function ProfileInformationScreen() {
 
         <PrimaryButton
           disabled={!isDirty || isSaving || !name.trim() || !email.trim()}
-          icon={<CheckIcon color={theme.colors.surface} size={18} />}
+          icon={isSaving ? <ActivityIndicator size="small" color={theme.colors.surface} /> : <CheckIcon color={theme.colors.surface} size={18} />}
           label={isSaving ? 'Saving...' : 'Save Changes'}
           onPress={handleSave}
         />
@@ -143,23 +157,6 @@ export function ProfileInformationScreen() {
 }
 
 const styles = StyleSheet.create({
-  avatarAction: {
-    alignItems: 'center',
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    flexDirection: 'row',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  avatarActionText: {
-    fontSize: 13,
-    fontWeight: '600',
-    marginLeft: spacing.sm,
-  },
-  avatarButton: {
-    alignSelf: 'flex-start',
-    marginTop: spacing.lg,
-  },
   backButton: {
     marginRight: spacing.md,
   },

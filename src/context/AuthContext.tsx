@@ -6,6 +6,7 @@ import {
     createUserDocument,
     signOutUser,
 } from '../services/authService';
+import { teardownPushNotifications } from '../services/notificationService';
 import { resetExpenseStore } from '../store/expenseStore';
 
 interface AuthContextType {
@@ -124,6 +125,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const logout = useCallback(async () => {
         try {
             setError('');
+            const uid = auth().currentUser?.uid;
+            if (uid) {
+                await teardownPushNotifications(uid);
+            }
             await signOutUser();
         } catch (err: any) {
             setError(err.message || 'Failed to logout');

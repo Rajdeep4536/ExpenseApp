@@ -28,9 +28,10 @@ import { useAuth } from '../../context/AuthContext';
 type Props = {
     onBack?: () => void;
     onAuthSuccess?: () => void;
+    onForgotPassword?: () => void;
 };
 
-export function LoginScreen({ onAuthSuccess, onBack: _onBack }: Props) {
+export function LoginScreen({ onAuthSuccess, onBack: _onBack, onForgotPassword }: Props) {
     const { theme } = useTheme();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -62,9 +63,11 @@ export function LoginScreen({ onAuthSuccess, onBack: _onBack }: Props) {
 
     const isFormValid = Boolean(email.trim() && password.trim() && (!isSignUp || (confirmPassword.trim() && password === confirmPassword)));
 
+    const statusBarStyle = theme.mode === 'dark' ? 'light-content' : 'dark-content';
+
     return (
         <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
-            <StatusBar backgroundColor={theme.colors.background} barStyle="dark-content" />
+            <StatusBar backgroundColor={theme.colors.background} barStyle={statusBarStyle} />
             <KeyboardAvoidingView
                 behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
                 style={styles.container}>
@@ -124,6 +127,18 @@ export function LoginScreen({ onAuthSuccess, onBack: _onBack }: Props) {
                                 </TouchableOpacity>
                             </View>
                         </View>
+
+                        {!isSignUp && onForgotPassword ? (
+                            <TouchableOpacity
+                                activeOpacity={0.8}
+                                disabled={otpLoading}
+                                onPress={onForgotPassword}
+                                style={styles.forgotPasswordRow}>
+                                <Text style={[styles.forgotPasswordText, { color: theme.colors.primary }]}>
+                                    Forgot password?
+                                </Text>
+                            </TouchableOpacity>
+                        ) : null}
 
                         {isSignUp && (
                             <View>
@@ -234,6 +249,13 @@ const styles = StyleSheet.create({
     formContainer: {
         marginBottom: spacing.xxxl,
         gap: spacing.md,
+    },
+    forgotPasswordRow: {
+        alignSelf: 'flex-end',
+    },
+    forgotPasswordText: {
+        fontSize: 14,
+        fontWeight: '600',
     },
     inputRow: {
         alignItems: 'center',

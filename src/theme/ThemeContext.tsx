@@ -1,4 +1,6 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { StatusBar } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { colors } from './colors';
 
 export type ThemeMode = 'light' | 'dark';
@@ -118,20 +120,54 @@ interface ThemeProviderProps {
 }
 
 export function ThemeProvider({ children }: ThemeProviderProps) {
-  const [themeMode, setThemeModeState] = useState<ThemeMode>('light');
+  const [themeMode, setThemeModeState] = useState<ThemeMode>('dark');
+
+  // Load saved theme from AsyncStorage on mount
+  useEffect(() => {
+    const loadTheme = async () => {
+      try {
+        const savedTheme = await AsyncStorage.getItem('theme_mode');
+        if (savedTheme === 'light' || savedTheme === 'dark') {
+          setThemeModeState(savedTheme);
+        }
+      } catch (error) {
+        console.warn('Failed to load theme from AsyncStorage:', error);
+      }
+    };
+
+    loadTheme();
+  }, []);
+
+  const toggleTheme = async () => {
+    const newMode = themeMode === 'light' ? 'dark' : 'light';
+    setThemeModeState(newMode);
+
+    try {
+      await AsyncStorage.setItem('theme_mode', newMode);
+    } catch (error) {
+      console.warn('Failed to save theme to AsyncStorage:', error);
+    }
+  };
+
+  const setTheme = async (mode: ThemeMode) => {
+    setThemeModeState(mode);
+
+    try {
+      await AsyncStorage.setItem('theme_mode', mode);
+    } catch (error) {
+      console.warn('Failed to save theme to AsyncStorage:', error);
+    }
+  };
 
   const theme = themeMode === 'dark' ? darkTheme : lightTheme;
 
-  const toggleTheme = () => {
-    setThemeModeState(prev => prev === 'light' ? 'dark' : 'light');
-  };
-
-  const setTheme = (mode: ThemeMode) => {
-    setThemeModeState(mode);
-  };
-
   return (
     <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>
+      <StatusBar
+        barStyle={themeMode === 'dark' ? 'light-content' : 'dark-content'}
+        backgroundColor={theme.colors.background}
+        translucent={false}
+      />
       {children}
     </ThemeContext.Provider>
   );

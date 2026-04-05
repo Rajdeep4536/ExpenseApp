@@ -1,5 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { AnimatedScreen } from '../components/AnimatedScreen';
 import { AppCard } from '../components/AppCard';
@@ -14,7 +24,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { radius, spacing } from '../theme/theme';
 import { expenseCategories } from '../data/mockData';
 import { Expense } from '../types/expense';
-import { getTodayExpenseDate } from '../utils/expenseDisplay';
+import { getTodayExpenseDate, MAX_SINGLE_EXPENSE_INR } from '../utils/expenseDisplay';
 
 type EditExpenseRouteParams = {
   expenseId: string;
@@ -63,10 +73,29 @@ export function EditExpenseScreen() {
     setSelectedCategory(categoryId);
   }, [expense, isStoreInitialized, navigation, routeExpense]);
 
-  const isReady = useMemo(
-    () => amount.trim().length > 0 && Boolean(selectedCategory) && date.trim().length > 0,
-    [amount, date, selectedCategory],
-  );
+  const amountError = useMemo(() => {
+    const amountNum = Number(amount);
+    if (amount.trim().length > 0 && !Number.isNaN(amountNum)) {
+      if (amountNum > MAX_SINGLE_EXPENSE_INR) {
+        return 'Maximum amount is ₹5,00,000';
+      }
+      if (amountNum <= 0) {
+        return 'Amount must be greater than 0';
+      }
+    }
+    return null;
+  }, [amount]);
+
+  const isReady = useMemo(() => {
+    const amountNum = Number(amount);
+    if (amount.trim().length === 0 || Number.isNaN(amountNum) || amountNum <= 0) {
+      return false;
+    }
+    if (amountNum > MAX_SINGLE_EXPENSE_INR) {
+      return false;
+    }
+    return Boolean(selectedCategory) && date.trim().length > 0;
+  }, [amount, date, selectedCategory]);
 
   const handleSave = async () => {
     if (!isReady) {
@@ -127,8 +156,16 @@ export function EditExpenseScreen() {
 
   return (
     <ScreenContainer>
-      <AnimatedScreen preset="modal">
-      <View style={styles.container}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
+        style={styles.keyboardRoot}>
+        <AnimatedScreen preset="modal">
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}>
+            <View style={styles.container}>
         <View style={styles.headerRow}>
           <View>
             <Text style={[styles.eyebrow, { color: theme.colors.textMuted }]}>Manage Expense</Text>
@@ -164,6 +201,9 @@ export function EditExpenseScreen() {
               value={amount}
             />
           </View>
+          {amountError ? (
+            <Text style={[styles.amountError, { color: theme.colors.danger }]}>{amountError}</Text>
+          ) : null}
         </AppCard>
 
         <View style={styles.section}>
@@ -221,15 +261,29 @@ export function EditExpenseScreen() {
             </Text>
           </Pressable>
         </View>
-      </View>
-      </AnimatedScreen>
+            </View>
+          </ScrollView>
+        </AnimatedScreen>
+      </KeyboardAvoidingView>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
+  keyboardRoot: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: spacing.xxxl * 2,
+  },
   container: {
     flex: 1,
+  },
+  amountError: {
+    fontSize: 12,
+    marginTop: spacing.sm,
+    textAlign: 'center',
   },
   headerRow: {
     alignItems: 'center',

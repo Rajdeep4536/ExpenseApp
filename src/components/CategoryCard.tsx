@@ -30,7 +30,10 @@ export function CategoryCard({amount, color, name, percentage}: Props) {
 
 const styles = StyleSheet.create({
   card: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    minWidth: 100,
+    maxWidth: '100%',
     padding: 12,
   },
   badge: {

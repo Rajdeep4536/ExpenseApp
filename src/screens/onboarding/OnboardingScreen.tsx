@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { ChevronRightIcon, ChartIcon, UsersIcon, WalletIcon } from '../../components/icons/AppIcons';
+import { ChevronRightIcon, ChartIcon, TrendingUpIcon, WalletIcon } from '../../components/icons/AppIcons';
 import { useTheme } from '../../theme/ThemeContext';
 import { spacing, radius } from '../../theme/theme';
 
@@ -36,9 +36,9 @@ export function OnboardingScreen({ onComplete }: Props) {
         },
         {
             id: 2,
-            title: 'Split Bills',
-            description: 'Share expenses with friends and family. Never forget who owes what.',
-            icon: UsersIcon,
+            title: 'Monthly budgets',
+            description: 'Set a spending cap, watch the progress bar, and catch overspend before it snowballs.',
+            icon: TrendingUpIcon,
             color: theme.colors.chart2,
         },
         {
@@ -117,7 +117,14 @@ export function OnboardingScreen({ onComplete }: Props) {
                     ))}
                 </ScrollView>
 
-                <View style={[styles.footer, { backgroundColor: theme.colors.background }]}>
+                <View
+                  style={[
+                    styles.footer,
+                    {
+                      backgroundColor: theme.colors.background,
+                      borderTopColor: theme.colors.border,
+                    },
+                  ]}>
                     <View style={styles.dotsContainer}>
                         {onboardingSlides.map((_, index) => (
                             <TouchableOpacity
@@ -232,7 +239,6 @@ const styles = StyleSheet.create({
         paddingBottom: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 20) + 20 : 24,
         gap: spacing.lg,
         borderTopWidth: 1,
-        borderTopColor: '#E5E7EB',
         zIndex: 1,
     },
     dotsContainer: {

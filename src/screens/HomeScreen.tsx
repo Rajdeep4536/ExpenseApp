@@ -10,32 +10,99 @@ import { QuickActionButton } from '../components/QuickActionButton';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { SectionHeader } from '../components/SectionHeader';
 import { ExpenseList } from '../components/ExpenseList';
-import { ChartIcon, PlusIcon, UsersIcon } from '../components/icons/AppIcons';
+import { ChartIcon, PlusIcon, WalletIcon } from '../components/icons/AppIcons';
 import { useExpenseStore } from '../store/expenseStore';
 import { Expense } from '../types/expense';
 import { spacing } from '../theme/theme';
+import { useUserProfile } from './profile/useUserProfile';
 
 type Props = {
-  onQuickAction: (screen: 'AddExpense' | 'Groups' | 'Insights') => void;
+  onQuickAction: (screen: 'AddExpense' | 'Budget' | 'Insights') => void;
+};
+
+type TimePeriod = 'morning' | 'afternoon' | 'evening' | 'night';
+
+const getTimePeriod = (): TimePeriod => {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 12) return 'morning';
+  if (hour >= 12 && hour < 17) return 'afternoon';
+  if (hour >= 17 && hour < 21) return 'evening';
+  return 'night';
+};
+
+const PERIOD_LABEL: Record<TimePeriod, string> = {
+  morning: 'Morning',
+  afternoon: 'Afternoon',
+  evening: 'Evening',
+  night: 'Night',
+};
+
+const GENZ_TAGLINES: Record<TimePeriod, string[]> = {
+  morning: [
+    'Good morning ☀️ — let’s track that money 💸',
+    'Hey! Ready to save some cash today? 🚀',
+    'Rise and budget — your wallet called, it wants clarity ✨',
+    'Morning mode: receipts in, stress out 📱',
+  ],
+  afternoon: [
+    'Afternoon grind — keep that spend in check 💳',
+    'Lunch hour? Perfect time to log a quick expense 🍽️',
+    'Midday vibes — stay ahead of surprise spends ⚡',
+    'You’re doing great — one tap closer to money peace 💪',
+  ],
+  evening: [
+    'Evening vibes 🌙 — check your spend game',
+    'Wind down, wrap up — see where today’s money went 🌆',
+    'Golden hour for a quick spending recap ✨',
+    'Almost there — your dashboard’s got the tea ☕',
+  ],
+  night: [
+    'Night owl budget check? Iconic. 🦉',
+    'Late-night clarity hits different — peek your totals 🌟',
+    'Rest easy — tomorrow’s spends start with a clean slate 🌙',
+    'Dream big, spend smart — see you tomorrow 💫',
+  ],
+};
+
+const pickStableTagline = (period: TimePeriod, seed: string) => {
+  const pool = GENZ_TAGLINES[period];
+  let hash = 0;
+  const key = `${period}:${seed}`;
+  for (let i = 0; i < key.length; i += 1) {
+    hash = (hash << 5) - hash + key.charCodeAt(i);
+    hash |= 0;
+  }
+  const index = Math.abs(hash) % pool.length;
+  return pool[index];
 };
 
 export function HomeScreen({ onQuickAction }: Props) {
   const navigation = useNavigation<any>();
   const { theme } = useTheme();
   const { user } = useAuth();
+  const { profile } = useUserProfile();
   const currentMonthExpenses = useExpenseStore(store => store.currentMonthExpenses);
   const monthOverMonthChange = useExpenseStore(store => store.monthOverMonthChange);
   const categoryBreakdown = useExpenseStore(store => store.categoryBreakdown);
   const recentExpenses = useExpenseStore(store => store.recentExpenses);
 
-  const userName = useMemo(() => {
-    if (!user?.email) {
-      return 'Hi there';
-    }
+  const timePeriod = getTimePeriod();
 
-    const [namePart] = user.email.split('@');
-    return `Hi ${namePart.charAt(0).toUpperCase()}${namePart.slice(1)}`;
-  }, [user?.email]);
+  const displayFirstName = useMemo(() => {
+    const raw = profile?.name?.trim();
+    if (raw) {
+      const [first] = raw.split(/\s+/);
+      if (first?.length) {
+        return first;
+      }
+    }
+    return 'there';
+  }, [profile?.name]);
+
+  const tagline = useMemo(
+    () => pickStableTagline(timePeriod, profile?.name ?? user?.uid ?? 'guest'),
+    [profile?.name, timePeriod, user?.uid],
+  );
 
   const balanceBadgeText = useMemo(() => {
     if (monthOverMonthChange === 0) {
@@ -61,12 +128,27 @@ export function HomeScreen({ onQuickAction }: Props) {
     <ScreenContainer>
       <AnimatedScreen>
         <View style={styles.header}>
-          <View>
-            <Text style={[styles.greeting, { color: theme.colors.textMuted }]}>Good morning</Text>
-            <Text style={[styles.name, { color: theme.colors.text }]}>{userName}</Text>
+          <View style={styles.greetingSection}>
+            <View style={styles.greetingTop}>
+              <Text style={[styles.timeLabel, { color: theme.colors.primary }]}>
+                {PERIOD_LABEL[timePeriod]}
+              </Text>
+              <View style={[styles.dot, { backgroundColor: theme.colors.textMuted }]} />
+              <Text style={[styles.dateLabel, { color: theme.colors.textMuted }]}>
+                {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+              </Text>
+            </View>
+            <Text style={[styles.hiLine, { color: theme.colors.text }]}>
+              Hi {displayFirstName}
+            </Text>
+            <Text style={[styles.mainGreeting, { color: theme.colors.text }]}>{tagline}</Text>
           </View>
-          <View style={[styles.avatar, { backgroundColor: theme.colors.primary }]}>
-            <Text style={styles.avatarLabel}>{userName.replace('Hi ', '').charAt(0) || 'R'}</Text>
+          <View style={[styles.avatarWrapper]}>
+            <View style={[styles.avatar, { backgroundColor: theme.colors.primary }]}>
+              <Text style={styles.avatarLabel}>
+                {(displayFirstName.charAt(0) || 'S').toUpperCase()}
+              </Text>
+            </View>
           </View>
         </View>
 
@@ -91,9 +173,9 @@ export function HomeScreen({ onQuickAction }: Props) {
               primary
             />
             <QuickActionButton
-              Icon={UsersIcon}
-              label="Split"
-              onPress={() => onQuickAction('Groups')}
+              Icon={WalletIcon}
+              label="Budget"
+              onPress={() => onQuickAction('Budget')}
             />
             <QuickActionButton
               Icon={ChartIcon}
@@ -114,19 +196,51 @@ export function HomeScreen({ onQuickAction }: Props) {
 
 const styles = StyleSheet.create({
   header: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginBottom: spacing.lg,
+    paddingHorizontal: spacing.md,
   },
-  greeting: {
-    fontSize: 14,
+  greetingSection: {
+    flex: 1,
+    marginRight: spacing.lg,
+    minWidth: 0,
+  },
+  greetingTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: spacing.xs,
+  },
+  timeLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+  },
+  dot: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    marginHorizontal: spacing.sm,
+  },
+  dateLabel: {
+    fontSize: 12,
     fontWeight: '500',
   },
-  name: {
-    fontSize: 20,
-    fontWeight: '700',
-    marginTop: spacing.xs,
+  hiLine: {
+    fontSize: 22,
+    fontWeight: '800',
+    marginBottom: spacing.xs,
+  },
+  mainGreeting: {
+    fontSize: 15,
+    fontWeight: '600',
+    lineHeight: 22,
+  },
+  avatarWrapper: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   avatar: {
     alignItems: 'center',
@@ -137,7 +251,7 @@ const styles = StyleSheet.create({
   },
   avatarLabel: {
     color: '#FFFFFF',
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '700',
   },
   section: {
@@ -145,10 +259,13 @@ const styles = StyleSheet.create({
   },
   categoryRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.sm,
   },
   quickActionsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.sm,
+    justifyContent: 'space-between',
   },
 });

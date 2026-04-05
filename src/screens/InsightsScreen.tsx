@@ -35,6 +35,15 @@ export function InsightsScreen() {
     return `You saved ${formatCurrency(Math.round((Math.abs(monthOverMonthChange) / 100) * totalExpenses))}`;
   }, [monthOverMonthChange, totalExpenses]);
 
+  const insightText = useMemo(() => {
+    const top = categoryBreakdown[0];
+    if (!top || totalExpenses <= 0) {
+      return 'Log a few expenses to get tips tailored to how you actually spend.';
+    }
+    const share = Math.round((top.amount / totalExpenses) * 100);
+    return `${top.name} is your top category at about ${share}% of your recorded spend. Small trims there usually add up the fastest.`;
+  }, [categoryBreakdown, totalExpenses]);
+
   return (
     <ScreenContainer>
       <AnimatedScreen>
@@ -80,10 +89,7 @@ export function InsightsScreen() {
             </View>
             <View style={styles.insightContent}>
               <Text style={[styles.insightTitle, { color: theme.colors.text }]}>Smart Insight</Text>
-              <Text style={[styles.insightText, { color: theme.colors.textMuted }]}>
-                Your food spending is 15% higher than usual. Consider meal
-                prepping to save ₹800 next month.
-              </Text>
+              <Text style={[styles.insightText, { color: theme.colors.textMuted }]}>{insightText}</Text>
             </View>
           </View>
         </AppCard>

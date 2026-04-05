@@ -3,12 +3,12 @@ import { Animated, StyleSheet, Text, View } from 'react-native';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useTheme } from '../theme/ThemeContext';
 import { radius, shadows } from '../theme/theme';
-import { ChartIcon, HomeIcon, PlusIcon, UsersIcon, UserIcon } from '../components/icons/AppIcons';
+import { ChartIcon, HomeIcon, PlusIcon, UserIcon, WalletIcon } from '../components/icons/AppIcons';
 import { PressableScale } from '../components/PressableScale';
 
 const icons = {
   Home: HomeIcon,
-  Groups: UsersIcon,
+  Budget: WalletIcon,
   AddExpense: PlusIcon,
   Insights: ChartIcon,
   Profile: UserIcon,
@@ -113,7 +113,7 @@ export function CustomTabBar({ navigation, state }: BottomTabBarProps) {
             key={route.key}
             isFocused={state.routes[state.index]?.key === route.key}
             isSpecial={route.name === 'AddExpense'}
-            label={route.name === 'AddExpense' ? '' : route.name}
+            label={route.name === 'AddExpense' ? '' : route.name === 'Budget' ? 'Budget' : route.name}
             onPress={() => navigation.navigate(route.name)}
             routeName={route.name as keyof typeof icons}
           />

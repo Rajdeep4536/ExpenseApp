@@ -59,6 +59,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '500',
     marginBottom: spacing.xs,
+    marginTop: spacing.sm,
   },
   container: {
     alignItems: 'center',

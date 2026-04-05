@@ -47,7 +47,7 @@ export function PrivacyScreen() {
 
     Alert.alert(
       'Delete account',
-      'This permanently removes your SpendWise account. Firebase may ask you to log in again if your session is old.',
+      'This permanently removes your SpendWise account. You may need to log in again if your session is old.',
       [
         { style: 'cancel', text: 'Cancel' },
         {
@@ -76,7 +76,7 @@ export function PrivacyScreen() {
     <ScreenContainer>
       <AnimatedScreen preset="modal">
         <View style={styles.topRow}>
-          <PressableScale onPress={() => navigation.goBack()} style={styles.backButton}>
+          <PressableScale onPress={() => navigation.navigate('Profile')} style={styles.backButton}>
             <View style={[styles.iconButton, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
               <ChevronLeftIcon color={theme.colors.text} size={18} />
             </View>
@@ -90,7 +90,7 @@ export function PrivacyScreen() {
         <AppCard style={styles.infoCard}>
           <Text style={[styles.infoTitle, { color: theme.colors.text }]}>Keep your account secure</Text>
           <Text style={[styles.infoText, { color: theme.colors.textMuted }]}>
-            Password updates use Firebase Auth, and destructive actions always require confirmation.
+            Password updates use secure authentication, and destructive actions always require confirmation.
           </Text>
         </AppCard>
 

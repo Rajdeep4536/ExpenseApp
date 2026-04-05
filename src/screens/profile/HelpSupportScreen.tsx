@@ -23,7 +23,7 @@ export function HelpSupportScreen() {
   const faqs = useMemo(
     () => [
       {
-        answer: 'Open the expense from Home, edit the details you want, and save. Changes sync back to Firestore automatically.',
+        answer: 'Open the expense from Home, edit the details you want, and save. Your changes are saved automatically.',
         question: 'How do I update an expense?',
       },
       {
@@ -31,7 +31,7 @@ export function HelpSupportScreen() {
         question: 'Can I download my spending history?',
       },
       {
-        answer: 'If totals look different after a restart, wait a moment for the latest Firestore sync. Cached data loads first for speed.',
+        answer: 'When you reopen the app, you may see cached totals first, then numbers update once the latest data finishes loading.',
         question: 'Why do totals refresh when I reopen the app?',
       },
     ],
@@ -42,7 +42,7 @@ export function HelpSupportScreen() {
     <ScreenContainer>
       <AnimatedScreen preset="modal">
         <View style={styles.topRow}>
-          <PressableScale onPress={() => navigation.goBack()} style={styles.backButton}>
+          <PressableScale onPress={() => navigation.navigate('Profile')} style={styles.backButton}>
             <View style={[styles.iconButton, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
               <ChevronLeftIcon color={theme.colors.text} size={18} />
             </View>
@@ -59,7 +59,7 @@ export function HelpSupportScreen() {
           </View>
           <Text style={[styles.heroTitle, { color: theme.colors.text }]}>Frequently asked questions</Text>
           <Text style={[styles.heroText, { color: theme.colors.textMuted }]}>
-            Everything here matches your current data flow and Firebase setup, so the guidance stays relevant to the app.
+            Straight answers about how SpendWise works on your phone.
           </Text>
         </AppCard>
 

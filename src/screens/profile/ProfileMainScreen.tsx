@@ -8,6 +8,7 @@ import { ScreenContainer } from '../../components/ScreenContainer';
 import { ProfileHeader } from '../../components/profile/ProfileHeader';
 import { SettingsItem } from '../../components/profile/SettingsItem';
 import { StatsCard } from '../../components/profile/StatsCard';
+import { ThemeToggle } from '../../components/ThemeToggle';
 import {
   BellIcon,
   DownloadIcon,
@@ -96,36 +97,40 @@ export function ProfileMainScreen() {
 
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Settings</Text>
-          <SettingsItem
-            description="Update your personal details and avatar"
-            Icon={PenIcon}
-            label="Profile Information"
-            onPress={() => navigation.navigate('ProfileInformation')}
-          />
-          <SettingsItem
-            description="Manage reminders and weekly reports"
-            Icon={BellIcon}
-            label="Notifications"
-            onPress={() => navigation.navigate('ProfileNotifications')}
-          />
-          <SettingsItem
-            description="Password and account safety controls"
-            Icon={ShieldIcon}
-            label="Privacy"
-            onPress={() => navigation.navigate('ProfilePrivacy')}
-          />
-          <SettingsItem
-            description="Export your expense history as CSV"
-            Icon={DownloadIcon}
-            label="Export Data"
-            onPress={() => navigation.navigate('ProfileExport')}
-          />
-          <SettingsItem
-            description="Read FAQs and contact support"
-            Icon={HelpCircleIcon}
-            label="Help & Support"
-            onPress={() => navigation.navigate('ProfileHelp')}
-          />
+          <Text style={[styles.quickAccessLabel, { color: theme.colors.textMuted }]}>Quick access</Text>
+          <ThemeToggle />
+          <View style={styles.settingsGap}>
+            <SettingsItem
+              description="Update your personal details and avatar"
+              Icon={PenIcon}
+              label="Profile Information"
+              onPress={() => navigation.navigate('ProfileInformation')}
+            />
+            <SettingsItem
+              description="Manage reminders and weekly reports"
+              Icon={BellIcon}
+              label="Notifications"
+              onPress={() => navigation.navigate('ProfileNotifications')}
+            />
+            <SettingsItem
+              description="Password and account safety controls"
+              Icon={ShieldIcon}
+              label="Privacy"
+              onPress={() => navigation.navigate('ProfilePrivacy')}
+            />
+            <SettingsItem
+              description="Export your expense history as CSV"
+              Icon={DownloadIcon}
+              label="Export Data"
+              onPress={() => navigation.navigate('ProfileExport')}
+            />
+            <SettingsItem
+              description="Read FAQs and contact support"
+              Icon={HelpCircleIcon}
+              label="Help & Support"
+              onPress={() => navigation.navigate('ProfileHelp')}
+            />
+          </View>
         </View>
 
         <View style={styles.footer}>
@@ -153,25 +158,37 @@ const styles = StyleSheet.create({
   },
   helperText: {
     fontSize: 12,
-    marginTop: spacing.md,
+    marginTop: spacing.xs,
   },
   profileCard: {
     padding: spacing.xl,
   },
   section: {
-    marginTop: spacing.xxl,
+    marginTop: spacing.xl,
   },
   sectionTitle: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: '700',
-    marginBottom: spacing.md,
+    marginBottom: spacing.sm,
+  },
+  quickAccessLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.6,
+    marginBottom: spacing.sm,
+    textTransform: 'uppercase',
+  },
+  settingsGap: {
+    marginTop: spacing.md,
   },
   statsRow: {
+    flexDirection: 'row',
     gap: spacing.sm,
     marginTop: spacing.lg,
+    marginBottom: spacing.xl,
   },
   title: {
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: '700',
     marginTop: spacing.xs,
   },

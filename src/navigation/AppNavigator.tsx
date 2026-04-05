@@ -1,11 +1,11 @@
-import React, { useEffect } from 'react';
+import React, { Fragment, useEffect } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { enableScreens } from 'react-native-screens';
 import { CustomTabBar } from './CustomTabBar';
 import { AddExpenseScreen } from '../screens/AddExpenseScreen';
 import { EditExpenseScreen } from '../screens/EditExpenseScreen';
-import { GroupsScreen } from '../screens/GroupsScreen';
+import { BudgetScreen } from '../screens/BudgetScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { InsightsScreen } from '../screens/InsightsScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
@@ -16,13 +16,14 @@ import { PrivacyScreen } from '../screens/profile/PrivacyScreen';
 import { ProfileInformationScreen } from '../screens/profile/ProfileInformationScreen';
 import { useAuth } from '../context/AuthContext';
 import { initializeExpenseStore, resetExpenseStore } from '../store/expenseStore';
+import { PushNotificationManager } from '../components/PushNotificationManager';
 import { useTheme } from '../theme/ThemeContext';
 
 enableScreens();
 
 export type RootTabParamList = {
   Home: undefined;
-  Groups: undefined;
+  Budget: undefined;
   AddExpense: undefined;
   EditExpense: { expenseId: string; expense?: object };
   Insights: undefined;
@@ -70,15 +71,17 @@ export function AppNavigator() {
   }, [user?.uid]);
 
   return (
-    <Tab.Navigator
-      initialRouteName="Home"
-      screenOptions={{
-        headerShown: false,
-        sceneStyle: { backgroundColor: theme.colors.background },
-      }}
-      tabBar={renderTabBar}>
+    <Fragment>
+      <PushNotificationManager />
+      <Tab.Navigator
+        initialRouteName="Home"
+        screenOptions={{
+          headerShown: false,
+          sceneStyle: { backgroundColor: theme.colors.background },
+        }}
+        tabBar={renderTabBar}>
       <Tab.Screen component={HomeRoute} name="Home" />
-      <Tab.Screen component={GroupsScreen} name="Groups" />
+      <Tab.Screen component={BudgetScreen} name="Budget" />
       <Tab.Screen component={AddExpenseScreen} name="AddExpense" />
       <Tab.Screen component={EditExpenseScreen} name="EditExpense" options={{ headerShown: false }} />
       <Tab.Screen component={InsightsScreen} name="Insights" />
@@ -89,5 +92,6 @@ export function AppNavigator() {
       <Tab.Screen component={ExportDataScreen} name="ProfileExport" options={{ headerShown: false }} />
       <Tab.Screen component={HelpSupportScreen} name="ProfileHelp" options={{ headerShown: false }} />
     </Tab.Navigator>
+    </Fragment>
   );
 }

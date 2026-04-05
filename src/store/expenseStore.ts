@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useSyncExternalStore } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { addExpense, deleteExpense, getAllExpenses, subscribeToRecentExpenses, updateExpense } from '../services/expenseService';
 import { Expense, ExpenseInput, ExpenseUpdateInput } from '../types/expense';
 import {
@@ -48,12 +48,12 @@ const EXPENSE_CACHE_KEY_PREFIX = 'expense-store';
 let state = INITIAL_STATE;
 let hydratePromise: Promise<void> | null = null;
 let recentSubscription: (() => void) | null = null;
-const listeners = new Set<() => void>();
+const listeners = new Set<(newState: ExpenseStoreState) => void>();
 
 const getExpenseCacheKey = (userId: string) => `${EXPENSE_CACHE_KEY_PREFIX}:${userId}`;
 
 const emitChange = () => {
-  listeners.forEach(listener => listener());
+  listeners.forEach(listener => listener(state));
 };
 
 const getDerivedState = (expenses: Expense[]) => {
@@ -168,16 +168,43 @@ const areExpensesEqual = (left: Expense[], right: Expense[]) => {
   return true;
 };
 
-export const subscribe = (listener: () => void) => {
+export const subscribe = (listener: (newState: ExpenseStoreState) => void) => {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 };
 
 export const getExpenseStoreSnapshot = () => state;
 
 export const useExpenseStore = <Selected,>(
   selector: (snapshot: ExpenseStoreState) => Selected,
-) => useSyncExternalStore(subscribe, () => selector(state), () => selector(state));
+) => {
+  const selectorRef = useRef(selector);
+  selectorRef.current = selector;
+
+  const [selected, setSelected] = useState<Selected>(() => selector(state));
+
+  useEffect(() => {
+    const pick = (snap: ExpenseStoreState) => selectorRef.current(snap);
+
+    setSelected(pick(state));
+
+    const unsubscribe = subscribe((newState: ExpenseStoreState) => {
+      const next = pick(newState);
+      setSelected(prev => {
+        if (JSON.stringify(prev) !== JSON.stringify(next)) {
+          return next;
+        }
+        return prev;
+      });
+    });
+
+    return unsubscribe;
+  }, []);
+
+  return selected;
+};
 
 const syncRecentExpenses = (recentExpenses: Expense[]) => {
   const nextRecentExpenses = sortExpensesByDate(recentExpenses);

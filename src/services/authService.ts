@@ -22,20 +22,10 @@ export const createUserDocument = async (
                 name: getProfileNameFromUser({ displayName: null, email }),
                 notifications: DEFAULT_NOTIFICATION_SETTINGS,
                 phone: '',
+                monthlyBudgetLimit: 50_000,
                 createdAt: firestore.FieldValue.serverTimestamp(),
                 updatedAt: firestore.FieldValue.serverTimestamp(),
             });
-            console.log('User document created in Firestore');
-        } else {
-            await userRef.set({
-                avatarUrl: '',
-                email,
-                name: getProfileNameFromUser({ displayName: null, email }),
-                notifications: DEFAULT_NOTIFICATION_SETTINGS,
-                phone: '',
-                updatedAt: firestore.FieldValue.serverTimestamp(),
-            }, { merge: true });
-            console.log('User document already exists');
         }
     } catch (error) {
         console.error('Error creating user document:', error);
@@ -59,12 +49,24 @@ export const subscribeToAuthState = (callback: (user: FirebaseAuthTypes.User | n
 };
 
 /**
+ * Send password reset email (Firebase Auth — no extra cost).
+ */
+export const sendPasswordResetEmailToAddress = async (email: string): Promise<void> => {
+  const trimmed = email.trim();
+
+  if (!trimmed) {
+    throw new Error('missing-email');
+  }
+
+  await auth().sendPasswordResetEmail(trimmed);
+};
+
+/**
  * Sign out user
  */
 export const signOutUser = async (): Promise<void> => {
     try {
         await auth().signOut();
-        console.log('User signed out successfully');
     } catch (error) {
         console.error('Error signing out:', error);
         throw error;

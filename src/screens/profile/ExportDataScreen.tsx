@@ -43,7 +43,7 @@ export function ExportDataScreen() {
     <ScreenContainer>
       <AnimatedScreen preset="modal">
         <View style={styles.topRow}>
-          <PressableScale onPress={() => navigation.goBack()} style={styles.backButton}>
+          <PressableScale onPress={() => navigation.navigate('Profile')} style={styles.backButton}>
             <View style={[styles.iconButton, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
               <ChevronLeftIcon color={theme.colors.text} size={18} />
             </View>

@@ -22,6 +22,40 @@ const CATEGORY_COLORS = [
   colors.chart5,
 ];
 
+const hashCategoryName = (name: string) => {
+  let hash = 0;
+  for (let i = 0; i < name.length; i += 1) {
+    hash = (hash << 5) - hash + name.charCodeAt(i);
+    hash |= 0;
+  }
+  return Math.abs(hash);
+};
+
+export const getStableCategoryColor = (categoryName: string) =>
+  CATEGORY_COLORS[hashCategoryName(categoryName || 'Other') % CATEGORY_COLORS.length];
+
+/** Integer percentages that sum to 100 (stable legend vs rounding drift). */
+const normalizeDisplayPercentages = (amounts: number[], total: number): number[] => {
+  if (total <= 0 || amounts.length === 0) {
+    return amounts.map(() => 0);
+  }
+
+  const exact = amounts.map(amount => (amount / total) * 100);
+  const floors = exact.map(value => Math.floor(value));
+  const floorSum = floors.reduce((acc, value) => acc + value, 0);
+  let remainder = 100 - floorSum;
+  const order = exact
+    .map((value, index) => ({ index, frac: value - floors[index] }))
+    .sort((a, b) => b.frac - a.frac);
+  const result = [...floors];
+
+  for (let i = 0; i < remainder; i += 1) {
+    result[order[i % order.length].index] += 1;
+  }
+
+  return result;
+};
+
 const getSortableExpenseTime = (expense: Expense) => {
   const parsedDate = parseExpenseDate(expense.date);
 
@@ -53,14 +87,18 @@ export const getCategoryBreakdown = (expenses: Expense[]): CategoryBreakdownItem
     return result;
   }, {});
 
-  return Object.entries(grouped)
-    .sort(([, leftAmount], [, rightAmount]) => rightAmount - leftAmount)
-    .map(([name, amount], index) => ({
-      name,
-      amount,
-      percentage: Math.round((amount / totalExpenses) * 100),
-      color: CATEGORY_COLORS[index % CATEGORY_COLORS.length],
-    }));
+  const sorted = Object.entries(grouped).sort(
+    ([, leftAmount], [, rightAmount]) => rightAmount - leftAmount,
+  );
+  const amounts = sorted.map(([, amount]) => amount);
+  const percentages = normalizeDisplayPercentages(amounts, totalExpenses);
+
+  return sorted.map(([name, amount], index) => ({
+    name,
+    amount,
+    percentage: percentages[index] ?? 0,
+    color: getStableCategoryColor(name),
+  }));
 };
 
 export const getWeeklyData = (expenses: Expense[]): WeeklyDataItem[] => {

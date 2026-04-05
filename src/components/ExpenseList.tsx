@@ -49,6 +49,9 @@ function ExpenseListComponent({ expenses, onPressExpense }: Props) {
       scrollEnabled={false}
       showsVerticalScrollIndicator={false}
       windowSize={5}
+      initialNumToRender={10}
+      maxToRenderPerBatch={10}
+      updateCellsBatchingPeriod={50}
     />
   );
 }

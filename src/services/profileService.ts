@@ -19,6 +19,7 @@ import { buildExpensesCsv } from '../utils/profileExport';
 const USERS_COLLECTION = 'users';
 const EXPENSES_COLLECTION = 'expenses';
 const EXPENSE_BATCH_LIMIT = 200;
+const DEFAULT_MONTHLY_BUDGET_LIMIT = 50_000;
 
 const normalizeTimestamp = (value?: UserProfileDocument['createdAt']) => {
   if (value && typeof value === 'object' && typeof value.toMillis === 'function') {
@@ -31,10 +32,19 @@ const normalizeTimestamp = (value?: UserProfileDocument['createdAt']) => {
 const getNotificationSettings = (
   notifications?: Partial<NotificationSettings> | null,
 ): NotificationSettings => ({
+  pushEnabled: notifications?.pushEnabled ?? DEFAULT_NOTIFICATION_SETTINGS.pushEnabled,
   expenseReminders:
     notifications?.expenseReminders ?? DEFAULT_NOTIFICATION_SETTINGS.expenseReminders,
   budgetAlerts: notifications?.budgetAlerts ?? DEFAULT_NOTIFICATION_SETTINGS.budgetAlerts,
   weeklyReports: notifications?.weeklyReports ?? DEFAULT_NOTIFICATION_SETTINGS.weeklyReports,
+  inactivityNudges:
+    notifications?.inactivityNudges ?? DEFAULT_NOTIFICATION_SETTINGS.inactivityNudges,
+  reminderHourLocal:
+    typeof notifications?.reminderHourLocal === 'number' &&
+    notifications.reminderHourLocal >= 0 &&
+    notifications.reminderHourLocal <= 23
+      ? Math.floor(notifications.reminderHourLocal)
+      : DEFAULT_NOTIFICATION_SETTINGS.reminderHourLocal,
 });
 
 const getDefaultProfilePayload = (user: FirebaseAuthTypes.User) => ({
@@ -52,13 +62,28 @@ const mapProfileDocument = (
 ): UserProfile => {
   const defaults = getDefaultProfilePayload(user);
 
+  const rawBudget = data?.monthlyBudgetLimit;
+  const monthlyBudgetLimit =
+    typeof rawBudget === 'number' &&
+    Number.isFinite(rawBudget) &&
+    rawBudget >= 1_000 &&
+    rawBudget <= 10_000_000
+      ? Math.round(rawBudget)
+      : DEFAULT_MONTHLY_BUDGET_LIMIT;
+
+  const rawFcm = data?.fcmToken;
+  const fcmToken =
+    typeof rawFcm === 'string' && rawFcm.trim().length > 0 ? rawFcm.trim() : undefined;
+
   return {
     userId: user.uid,
-    name: sanitizeProfileText(data?.name) || defaults.name,
-    email: sanitizeProfileText(data?.email) || defaults.email,
-    phone: sanitizePhoneNumber(data?.phone) || defaults.phone,
-    avatarUrl: sanitizeProfileText(data?.avatarUrl) || defaults.avatarUrl,
+    name: sanitizeProfileText(data?.name ?? undefined) || (defaults.name || ''),
+    email: sanitizeProfileText(data?.email ?? undefined) || (defaults.email || ''),
+    phone: sanitizePhoneNumber(data?.phone ?? undefined) || (defaults.phone || ''),
+    avatarUrl: sanitizeProfileText(data?.avatarUrl ?? undefined) || (defaults.avatarUrl || ''),
+    monthlyBudgetLimit,
     notifications: getNotificationSettings(data?.notifications),
+    fcmToken,
     createdAt: normalizeTimestamp(data?.createdAt),
     updatedAt: normalizeTimestamp(data?.updatedAt),
   };
@@ -75,12 +100,29 @@ export const ensureUserProfileDocument = async (user: FirebaseAuthTypes.User) =>
   if (!snapshot.exists) {
     await profileRef.set({
       ...payload,
+      monthlyBudgetLimit: DEFAULT_MONTHLY_BUDGET_LIMIT,
       createdAt: firestore.FieldValue.serverTimestamp(),
     });
     return;
   }
 
-  await profileRef.set(payload, { merge: true });
+  // Existing profile: only patch missing pieces — never merge empty auth defaults over
+  // saved name, email, phone, notifications, or budget.
+  const data = snapshot.data() as UserProfileDocument | undefined;
+  const patch: Record<string, unknown> = {};
+
+  if (!data?.notifications) {
+    patch.notifications = DEFAULT_NOTIFICATION_SETTINGS;
+  }
+
+  if (user.phoneNumber) {
+    patch.phone = user.phoneNumber;
+  }
+
+  if (Object.keys(patch).length > 0) {
+    patch.updatedAt = firestore.FieldValue.serverTimestamp();
+    await profileRef.set(patch, { merge: true });
+  }
 };
 
 export const subscribeToUserProfile = (
@@ -130,12 +172,28 @@ export const updateUserProfile = async (
     });
   }
 
+  const updateData = {
+    avatarUrl,
+    email,
+    name,
+    phone,
+    updatedAt: firestore.FieldValue.serverTimestamp(),
+  };
+
   await getUserProfileRef(user.uid).set(
+    updateData,
+    { merge: true },
+  );
+};
+
+export const updateMonthlyBudgetLimit = async (userId: string, limitRupee: number) => {
+  const clamped = Math.round(
+    Math.min(10_000_000, Math.max(1_000, limitRupee)),
+  );
+
+  await getUserProfileRef(userId).set(
     {
-      avatarUrl,
-      email,
-      name,
-      phone,
+      monthlyBudgetLimit: clamped,
       updatedAt: firestore.FieldValue.serverTimestamp(),
     },
     { merge: true },
@@ -153,6 +211,69 @@ export const updateNotificationSettings = async (
     },
     { merge: true },
   );
+};
+
+export const updateUserFcmToken = async (userId: string, token: string | null) => {
+  const ref = getUserProfileRef(userId);
+
+  if (token) {
+    try {
+      const snap = await ref.get();
+      const existing = snap.data()?.fcmToken;
+      if (typeof existing === 'string' && existing === token) {
+        if (__DEV__) {
+          console.log('[SpendWise][FCM] Firestore token unchanged — skip write');
+        }
+        return;
+      }
+    } catch (e) {
+      if (__DEV__) {
+        console.warn('[SpendWise][FCM] Could not read profile before token write', e);
+      }
+    }
+
+    try {
+      await ref.set(
+        {
+          fcmToken: token,
+          fcmTokenUpdatedAt: firestore.FieldValue.serverTimestamp(),
+          updatedAt: firestore.FieldValue.serverTimestamp(),
+        },
+        { merge: true },
+      );
+      if (__DEV__) {
+        console.log('[SpendWise][FCM] Token saved to Firestore');
+      }
+    } catch (e) {
+      if (__DEV__) {
+        console.warn('[SpendWise][FCM] Failed to save token', e);
+      }
+      throw e;
+    }
+    return;
+  }
+
+  try {
+    const snap = await ref.get();
+    if (!snap.exists || !snap.data()?.fcmToken) {
+      return;
+    }
+    await ref.set(
+      {
+        fcmToken: firestore.FieldValue.delete(),
+        fcmTokenUpdatedAt: firestore.FieldValue.delete(),
+        updatedAt: firestore.FieldValue.serverTimestamp(),
+      },
+      { merge: true },
+    );
+    if (__DEV__) {
+      console.log('[SpendWise][FCM] Token cleared in Firestore');
+    }
+  } catch (e) {
+    if (__DEV__) {
+      console.warn('[SpendWise][FCM] Failed to clear token', e);
+    }
+  }
 };
 
 const getAllUserExpenses = async (userId: string): Promise<Expense[]> => {

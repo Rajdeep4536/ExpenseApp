@@ -1,6 +1,9 @@
 import { GamepadIcon } from '../components/icons/AppIcons';
 import { expenseCategories } from '../data/mockData';
 
+/** Maximum amount for a single expense (₹5,00,000). */
+export const MAX_SINGLE_EXPENSE_INR = 500_000;
+
 const CATEGORY_META = new Map(
   expenseCategories.flatMap(category => [
     [category.id.toLowerCase(), category],
