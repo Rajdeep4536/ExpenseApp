@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
 import { AnimatedScreen } from '../components/AnimatedScreen';
 import { AppCard } from '../components/AppCard';
@@ -7,12 +7,17 @@ import { BarChart } from '../components/BarChart';
 import { DonutChart } from '../components/DonutChart';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { CalendarIcon, TrendingDownIcon, TrendingUpIcon } from '../components/icons/AppIcons';
-import { useExpenseStore } from '../store/expenseStore';
+import { retryExpenseStoreSync, selectExpensesReady, useExpenseStore } from '../store/expenseStore';
+import { EXPENSE_LOAD_FAILED_MESSAGE } from '../utils/expenseFirestoreErrors';
+import { useAuth } from '../context/AuthContext';
 import { formatCurrency } from '../utils/currency';
 import { spacing, radius } from '../theme/theme';
 
 export function InsightsScreen() {
   const { theme } = useTheme();
+  const { user } = useAuth();
+  const expensesReady = useExpenseStore(selectExpensesReady);
+  const loadError = useExpenseStore(store => store.error);
   const categoryBreakdown = useExpenseStore(store => store.categoryBreakdown);
   const weeklyData = useExpenseStore(store => store.weeklyData);
   const totalExpenses = useExpenseStore(store => store.totalExpenses);
@@ -20,29 +25,38 @@ export function InsightsScreen() {
   const monthOverMonthChange = useExpenseStore(store => store.monthOverMonthChange);
 
   const comparisonLabel = useMemo(() => {
+    if (!expensesReady) {
+      return '—';
+    }
     if (monthOverMonthChange === 0) {
       return '0%';
     }
 
     return `${monthOverMonthChange > 0 ? '+' : ''}${monthOverMonthChange}%`;
-  }, [monthOverMonthChange]);
+  }, [expensesReady, monthOverMonthChange]);
 
   const savingsLabel = useMemo(() => {
+    if (!expensesReady) {
+      return 'Loading analytics…';
+    }
     if (monthOverMonthChange >= 0) {
       return 'Spending increased this month';
     }
 
     return `You saved ${formatCurrency(Math.round((Math.abs(monthOverMonthChange) / 100) * totalExpenses))}`;
-  }, [monthOverMonthChange, totalExpenses]);
+  }, [expensesReady, monthOverMonthChange, totalExpenses]);
 
   const insightText = useMemo(() => {
+    if (!expensesReady) {
+      return 'Loading your spending data from Firestore…';
+    }
     const top = categoryBreakdown[0];
     if (!top || totalExpenses <= 0) {
       return 'Log a few expenses to get tips tailored to how you actually spend.';
     }
     const share = Math.round((top.amount / totalExpenses) * 100);
     return `${top.name} is your top category at about ${share}% of your recorded spend. Small trims there usually add up the fastest.`;
-  }, [categoryBreakdown, totalExpenses]);
+  }, [categoryBreakdown, expensesReady, totalExpenses]);
 
   return (
     <ScreenContainer>
@@ -51,6 +65,25 @@ export function InsightsScreen() {
           <Text style={[styles.eyebrow, { color: theme.colors.textMuted }]}>Analytics</Text>
           <Text style={[styles.title, { color: theme.colors.text }]}>Spending Insights</Text>
         </View>
+
+        {loadError ? (
+          <View style={styles.errorRow}>
+            <Text style={[styles.syncBanner, { color: theme.colors.textMuted }]}>
+              {EXPENSE_LOAD_FAILED_MESSAGE}
+            </Text>
+            {user?.uid ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => retryExpenseStoreSync(user.uid)}
+                style={({ pressed }) => [
+                  styles.retryBtn,
+                  { backgroundColor: pressed ? theme.colors.surfaceAlt : theme.colors.primary },
+                ]}>
+                <Text style={[styles.retryLabel, { color: '#FFFFFF' }]}>Try again</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
 
         <View style={styles.statsRow}>
           <AppCard style={styles.statCard}>
@@ -67,7 +100,9 @@ export function InsightsScreen() {
               <CalendarIcon color={theme.colors.primary} size={16} />
               <Text style={[styles.statLabel, { color: theme.colors.textMuted }]}>Daily Average</Text>
             </View>
-            <Text style={[styles.statValue, { color: theme.colors.text }]}>{formatCurrency(dailyAverage)}</Text>
+            <Text style={[styles.statValue, { color: theme.colors.text }]}>
+              {expensesReady ? formatCurrency(dailyAverage) : '—'}
+            </Text>
             <Text style={[styles.statHint, { color: theme.colors.textMuted }]}>Last 7 days tracked</Text>
           </AppCard>
         </View>
@@ -99,6 +134,25 @@ export function InsightsScreen() {
 }
 
 const styles = StyleSheet.create({
+  errorRow: {
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  retryBtn: {
+    alignSelf: 'flex-start',
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  retryLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  syncBanner: {
+    fontSize: 13,
+    fontWeight: '500',
+    marginBottom: spacing.md,
+  },
   header: {
     marginBottom: spacing.lg,
   },

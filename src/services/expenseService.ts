@@ -10,6 +10,9 @@ import { parseExpenseDate, toExpenseDate } from '../utils/expenseDisplay';
 
 const EXPENSES_COLLECTION = 'expenses';
 const DEFAULT_LIMIT = 20;
+
+/** Max rows synced in real time (top-level `expenses` + `userId` field). Export uses paginated `getAllExpenses`. */
+export const MAX_SYNCED_EXPENSES = 10_000;
 const DEFAULT_PAYMENT_METHOD = 'UPI';
 const DEFAULT_CATEGORY = 'Other';
 
@@ -142,16 +145,17 @@ const mapExpenseDocument = (
   };
 };
 
+/**
+ * Equality-only filter on `userId` uses Firestore's automatic single-field index — no composite index
+ * with `orderBy` is required (avoids [firestore/failed-precondition] when indexes aren't deployed).
+ * Sort by `createdAt` in memory after fetch.
+ */
 const buildExpenseQuery = (
   userId: string,
   limitCount: number,
   lastVisible?: FirebaseFirestoreTypes.QueryDocumentSnapshot<FirebaseFirestoreTypes.DocumentData> | null,
 ) => {
-  let query = firestore()
-    .collection(EXPENSES_COLLECTION)
-    .where('userId', '==', userId)
-    .orderBy('createdAt', 'desc')
-    .limit(limitCount);
+  let query = firestore().collection(EXPENSES_COLLECTION).where('userId', '==', userId).limit(limitCount);
 
   if (lastVisible) {
     query = query.startAfter(lastVisible);
@@ -159,6 +163,9 @@ const buildExpenseQuery = (
 
   return query;
 };
+
+const sortExpensesByCreatedAtDesc = (expenses: Expense[]): Expense[] =>
+  [...expenses].sort((a, b) => b.createdAt - a.createdAt);
 
 export const addExpense = async (userId: string, input: ExpenseInput): Promise<Expense> => {
   if (!userId.trim()) {
@@ -203,7 +210,7 @@ export const getRecentExpenses = async (
   const lastDocument = snapshot.docs.length > 0 ? snapshot.docs[snapshot.docs.length - 1] : null;
 
   return {
-    expenses: snapshot.docs.map(mapExpenseDocument),
+    expenses: sortExpensesByCreatedAtDesc(snapshot.docs.map(mapExpenseDocument)),
     lastVisible: lastDocument,
     hasMore: snapshot.docs.length === limitCount,
   };
@@ -218,26 +225,44 @@ export const getAllExpenses = async (
   const lastDocument = snapshot.docs.length > 0 ? snapshot.docs[snapshot.docs.length - 1] : null;
 
   return {
-    expenses: snapshot.docs.map(mapExpenseDocument),
+    expenses: sortExpensesByCreatedAtDesc(snapshot.docs.map(mapExpenseDocument)),
     lastVisible: lastDocument,
     hasMore: snapshot.docs.length === limitCount,
   };
 };
 
-export const subscribeToRecentExpenses = (
+/**
+ * Single Firestore listener: all expenses for this user (newest first after sort), capped for client memory.
+ * Query uses only `where('userId','==',…)` so no composite index is required.
+ */
+export const subscribeToUserExpenses = (
   userId: string,
   onUpdate: (expenses: Expense[]) => void,
   onError?: (error: Error) => void,
-  limitCount = DEFAULT_LIMIT,
-) =>
-  buildExpenseQuery(userId, limitCount).onSnapshot(
-    snapshot => {
-      onUpdate(snapshot.docs.map(mapExpenseDocument));
-    },
-    error => {
-      onError?.(error);
-    },
-  );
+) => {
+  if (!userId.trim()) {
+    onError?.(new Error('User is not authenticated.'));
+    return () => {};
+  }
+
+  return firestore()
+    .collection(EXPENSES_COLLECTION)
+    .where('userId', '==', userId)
+    .limit(MAX_SYNCED_EXPENSES)
+    .onSnapshot(
+      snapshot => {
+        const mapped = snapshot.docs.map(mapExpenseDocument);
+        const sorted = sortExpensesByCreatedAtDesc(mapped);
+        if (__DEV__) {
+          console.log('[SpendWise][Expenses] Fetched expenses:', sorted.length, 'User ID:', userId);
+        }
+        onUpdate(sorted);
+      },
+      error => {
+        onError?.(error instanceof Error ? error : new Error(String(error)));
+      },
+    );
+};
 
 const getOwnedExpenseDocument = async (expenseId: string, userId: string) => {
   const document = await firestore().collection(EXPENSES_COLLECTION).doc(expenseId).get();

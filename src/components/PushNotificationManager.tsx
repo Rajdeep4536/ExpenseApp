@@ -1,58 +1,80 @@
 import React, { useEffect, useRef } from 'react';
-import { AppState } from 'react-native';
+import { AppState, InteractionManager } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useExpenseStore } from '../store/expenseStore';
-import { Expense } from '../types/expense';
-import { parseExpenseDate } from '../utils/expenseDisplay';
 import {
+  runLocalEngagementAlerts,
   subscribeToTokenRefresh,
-  syncPushNotificationsForUser,
+  syncPushInfrastructure,
 } from '../services/notificationService';
+import type { PushSyncContext } from '../services/notificationService';
 import { useUserProfile } from '../screens/profile/useUserProfile';
 
-function latestExpenseTimestamp(expenses: Expense[]): number {
-  let max = 0;
-  for (const expense of expenses) {
-    const t = parseExpenseDate(expense.date).getTime();
-    if (!Number.isNaN(t)) {
-      max = Math.max(max, t);
-    }
-  }
-  return max;
-}
+const LOCAL_ALERT_THROTTLE_MS = 90_000;
 
 /**
- * Registers FCM, persists token to Firestore, schedules local daily reminders,
- * and shows contextual local alerts. Effect deps avoid the whole `profile`
- * object so Firestore token writes (updating `updatedAt`) do not retrigger loops.
+ * Registers FCM, persists token to Firestore, schedules local daily reminders.
+ * Heavy `syncPushInfrastructure` runs only when notification settings / known FCM token change.
+ * Budget / inactivity alerts run on a throttled schedule when the app is active (resume + boot).
  */
 export function PushNotificationManager() {
   const { user } = useAuth();
   const { profile } = useUserProfile();
-  const expenses = useExpenseStore(s => s.expenses);
+
+  const latestExpenseAtMs = useExpenseStore(s => s.latestExpenseAtMs);
   const initialized = useExpenseStore(s => s.initialized);
   const currentMonthExpenses = useExpenseStore(s => s.currentMonthExpenses);
+  const expensesCount = useExpenseStore(s => s.expenses.length);
 
   const settingsKey = profile ? JSON.stringify(profile.notifications) : '';
-  const lastExpenseAtMs = latestExpenseTimestamp(expenses);
   const tokenUnsubRef = useRef<(() => void) | null>(null);
 
   const monthlyBudgetLimit = profile?.monthlyBudgetLimit ?? 0;
   const accountCreatedAt = profile?.createdAt ?? null;
   const knownFcmToken = profile?.fcmToken;
 
-  const ctxRef = useRef({
+  const userRef = useRef(user);
+  const notificationsRef = useRef(profile?.notifications);
+  userRef.current = user;
+  notificationsRef.current = profile?.notifications;
+
+  const ctxRef = useRef<PushSyncContext>({
     lastExpenseAtMs: 0,
-    currentMonthExpenses: 0,
-    initialized: false,
+    currentMonthSpend: 0,
+    monthlyBudgetLimit: 0,
+    expensesInitialized: false,
     expensesCount: 0,
+    accountCreatedAtMs: null,
   });
   ctxRef.current = {
-    lastExpenseAtMs,
-    currentMonthExpenses,
-    initialized,
-    expensesCount: expenses.length,
+    lastExpenseAtMs: latestExpenseAtMs,
+    currentMonthSpend: currentMonthExpenses,
+    monthlyBudgetLimit,
+    expensesInitialized: initialized,
+    expensesCount,
+    accountCreatedAtMs: accountCreatedAt,
   };
+
+  const lastLocalAlertAtRef = useRef(0);
+  const localBootRef = useRef(false);
+
+  const triggerLocalAlertsIfDue = () => {
+    const uid = userRef.current?.uid;
+    const notifications = notificationsRef.current;
+    if (!uid || !notifications) {
+      return;
+    }
+    const now = Date.now();
+    if (now - lastLocalAlertAtRef.current < LOCAL_ALERT_THROTTLE_MS) {
+      return;
+    }
+    lastLocalAlertAtRef.current = now;
+    runLocalEngagementAlerts(uid, notifications, ctxRef.current).catch(() => {});
+  };
+
+  useEffect(() => {
+    localBootRef.current = false;
+  }, [user?.uid]);
 
   useEffect(() => {
     if (!user?.uid) {
@@ -76,68 +98,44 @@ export function PushNotificationManager() {
     const uid = user.uid;
     const notifications = profile.notifications;
 
-    const timer = setTimeout(() => {
-      syncPushNotificationsForUser(
-        uid,
-        notifications,
-        {
-          lastExpenseAtMs,
-          currentMonthSpend: currentMonthExpenses,
-          monthlyBudgetLimit,
-          expensesInitialized: initialized,
-          expensesCount: expenses.length,
-          accountCreatedAtMs: accountCreatedAt,
-        },
-        knownFcmToken ?? null,
-      ).catch(() => {});
-    }, 500);
+    const task = InteractionManager.runAfterInteractions(() => {
+      syncPushInfrastructure(uid, notifications, knownFcmToken ?? null).catch(() => {});
+    });
 
-    return () => clearTimeout(timer);
-  }, [
-    user?.uid,
-    settingsKey,
-    monthlyBudgetLimit,
-    accountCreatedAt,
-    knownFcmToken,
-    lastExpenseAtMs,
-    currentMonthExpenses,
-    initialized,
-    expenses.length,
-  ]);
+    return () => {
+      task.cancel?.();
+    };
+  }, [user?.uid, settingsKey, knownFcmToken]);
 
   useEffect(() => {
     if (!user?.uid || !profile?.notifications) {
       return;
     }
+    if (!initialized) {
+      return;
+    }
+    if (localBootRef.current) {
+      return;
+    }
+    localBootRef.current = true;
 
-    const uid = user.uid;
-    const notifications = profile.notifications;
-    const budget = profile.monthlyBudgetLimit;
-    const createdAt = profile.createdAt;
-    const fcm = profile.fcmToken;
+    const t = setTimeout(() => {
+      triggerLocalAlertsIfDue();
+    }, 2000);
 
+    return () => clearTimeout(t);
+  }, [user?.uid, settingsKey, initialized]);
+
+  useEffect(() => {
     const sub = AppState.addEventListener('change', state => {
       if (state !== 'active') {
         return;
       }
-      const c = ctxRef.current;
-      syncPushNotificationsForUser(
-        uid,
-        notifications,
-        {
-          lastExpenseAtMs: c.lastExpenseAtMs,
-          currentMonthSpend: c.currentMonthExpenses,
-          monthlyBudgetLimit: budget,
-          expensesInitialized: c.initialized,
-          expensesCount: c.expensesCount,
-          accountCreatedAtMs: createdAt,
-        },
-        fcm ?? null,
-      ).catch(() => {});
+      triggerLocalAlertsIfDue();
     });
 
     return () => sub.remove();
-  }, [user?.uid, settingsKey, monthlyBudgetLimit, accountCreatedAt, knownFcmToken]);
+  }, []);
 
   return null;
 }

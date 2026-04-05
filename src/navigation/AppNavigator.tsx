@@ -15,6 +15,7 @@ import { NotificationsSettingsScreen } from '../screens/profile/NotificationsSet
 import { PrivacyScreen } from '../screens/profile/PrivacyScreen';
 import { ProfileInformationScreen } from '../screens/profile/ProfileInformationScreen';
 import { useAuth } from '../context/AuthContext';
+import { AppReadyGate } from '../context/AppReadyContext';
 import { initializeExpenseStore, resetExpenseStore } from '../store/expenseStore';
 import { PushNotificationManager } from '../components/PushNotificationManager';
 import { useTheme } from '../theme/ThemeContext';
@@ -73,25 +74,27 @@ export function AppNavigator() {
   return (
     <Fragment>
       <PushNotificationManager />
-      <Tab.Navigator
-        initialRouteName="Home"
-        screenOptions={{
-          headerShown: false,
-          sceneStyle: { backgroundColor: theme.colors.background },
-        }}
-        tabBar={renderTabBar}>
-      <Tab.Screen component={HomeRoute} name="Home" />
-      <Tab.Screen component={BudgetScreen} name="Budget" />
-      <Tab.Screen component={AddExpenseScreen} name="AddExpense" />
-      <Tab.Screen component={EditExpenseScreen} name="EditExpense" options={{ headerShown: false }} />
-      <Tab.Screen component={InsightsScreen} name="Insights" />
-      <Tab.Screen component={ProfileScreen} name="Profile" />
-      <Tab.Screen component={ProfileInformationScreen} name="ProfileInformation" options={{ headerShown: false }} />
-      <Tab.Screen component={NotificationsSettingsScreen} name="ProfileNotifications" options={{ headerShown: false }} />
-      <Tab.Screen component={PrivacyScreen} name="ProfilePrivacy" options={{ headerShown: false }} />
-      <Tab.Screen component={ExportDataScreen} name="ProfileExport" options={{ headerShown: false }} />
-      <Tab.Screen component={HelpSupportScreen} name="ProfileHelp" options={{ headerShown: false }} />
-    </Tab.Navigator>
+      <AppReadyGate>
+        <Tab.Navigator
+          initialRouteName="Home"
+          screenOptions={{
+            headerShown: false,
+            sceneStyle: { backgroundColor: theme.colors.background },
+          }}
+          tabBar={renderTabBar}>
+          <Tab.Screen component={HomeRoute} name="Home" />
+          <Tab.Screen component={BudgetScreen} name="Budget" />
+          <Tab.Screen component={AddExpenseScreen} name="AddExpense" />
+          <Tab.Screen component={EditExpenseScreen} name="EditExpense" options={{ headerShown: false }} />
+          <Tab.Screen component={InsightsScreen} name="Insights" />
+          <Tab.Screen component={ProfileScreen} name="Profile" />
+          <Tab.Screen component={ProfileInformationScreen} name="ProfileInformation" options={{ headerShown: false }} />
+          <Tab.Screen component={NotificationsSettingsScreen} name="ProfileNotifications" options={{ headerShown: false }} />
+          <Tab.Screen component={PrivacyScreen} name="ProfilePrivacy" options={{ headerShown: false }} />
+          <Tab.Screen component={ExportDataScreen} name="ProfileExport" options={{ headerShown: false }} />
+          <Tab.Screen component={HelpSupportScreen} name="ProfileHelp" options={{ headerShown: false }} />
+        </Tab.Navigator>
+      </AppReadyGate>
     </Fragment>
   );
 }

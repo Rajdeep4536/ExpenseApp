@@ -1,6 +1,7 @@
 import auth, { FirebaseAuthTypes } from '@react-native-firebase/auth';
 import firestore from '@react-native-firebase/firestore';
 import { getAllExpenses } from './expenseService';
+import { sortExpensesByDate } from '../utils/expenseAnalytics';
 import { Expense } from '../types/expense';
 import {
   NotificationSettings,
@@ -92,22 +93,27 @@ const mapProfileDocument = (
 const getUserProfileRef = (userId: string) =>
   firestore().collection(USERS_COLLECTION).doc(userId);
 
-export const ensureUserProfileDocument = async (user: FirebaseAuthTypes.User) => {
+/**
+ * Firestore is the source of truth: fetch the profile doc; create only if missing;
+ * otherwise merge only missing optional fields — never overwrite existing user data on login.
+ */
+export const checkOrCreateUser = async (user: FirebaseAuthTypes.User) => {
   const profileRef = getUserProfileRef(user.uid);
   const snapshot = await profileRef.get();
   const payload = getDefaultProfilePayload(user);
 
   if (!snapshot.exists) {
-    await profileRef.set({
-      ...payload,
-      monthlyBudgetLimit: DEFAULT_MONTHLY_BUDGET_LIMIT,
-      createdAt: firestore.FieldValue.serverTimestamp(),
-    });
+    await profileRef.set(
+      {
+        ...payload,
+        monthlyBudgetLimit: DEFAULT_MONTHLY_BUDGET_LIMIT,
+        createdAt: firestore.FieldValue.serverTimestamp(),
+      },
+      { merge: true },
+    );
     return;
   }
 
-  // Existing profile: only patch missing pieces — never merge empty auth defaults over
-  // saved name, email, phone, notifications, or budget.
   const data = snapshot.data() as UserProfileDocument | undefined;
   const patch: Record<string, unknown> = {};
 
@@ -115,7 +121,8 @@ export const ensureUserProfileDocument = async (user: FirebaseAuthTypes.User) =>
     patch.notifications = DEFAULT_NOTIFICATION_SETTINGS;
   }
 
-  if (user.phoneNumber) {
+  const existingPhone = typeof data?.phone === 'string' ? data.phone.trim() : '';
+  if (!existingPhone && user.phoneNumber) {
     patch.phone = user.phoneNumber;
   }
 
@@ -125,12 +132,15 @@ export const ensureUserProfileDocument = async (user: FirebaseAuthTypes.User) =>
   }
 };
 
+/** @deprecated Prefer checkOrCreateUser — same implementation */
+export const ensureUserProfileDocument = checkOrCreateUser;
+
 export const subscribeToUserProfile = (
   user: FirebaseAuthTypes.User,
   onUpdate: (profile: UserProfile) => void,
   onError?: (error: Error) => void,
 ) => {
-  ensureUserProfileDocument(user).catch(error => {
+  checkOrCreateUser(user).catch(error => {
     onError?.(error instanceof Error ? error : new Error('Failed to prepare user profile'));
   });
 
@@ -288,7 +298,7 @@ const getAllUserExpenses = async (userId: string): Promise<Expense[]> => {
     hasMore = page.hasMore && Boolean(page.lastVisible);
   }
 
-  return expenses;
+  return sortExpensesByDate(expenses);
 };
 
 export const exportUserExpensesCsv = async (userId: string) => {

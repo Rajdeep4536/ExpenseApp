@@ -11,7 +11,7 @@ import { ScreenContainer } from '../components/ScreenContainer';
 import { SectionHeader } from '../components/SectionHeader';
 import { ExpenseList } from '../components/ExpenseList';
 import { ChartIcon, PlusIcon, WalletIcon } from '../components/icons/AppIcons';
-import { useExpenseStore } from '../store/expenseStore';
+import { retryExpenseStoreSync, selectExpensesReady, useExpenseStore } from '../store/expenseStore';
 import { Expense } from '../types/expense';
 import { spacing } from '../theme/theme';
 import { useUserProfile } from './profile/useUserProfile';
@@ -81,6 +81,9 @@ export function HomeScreen({ onQuickAction }: Props) {
   const { theme } = useTheme();
   const { user } = useAuth();
   const { profile } = useUserProfile();
+  const expensesReady = useExpenseStore(selectExpensesReady);
+  const expenseError = useExpenseStore(store => store.error);
+  const listLoading = !expensesReady && !expenseError;
   const currentMonthExpenses = useExpenseStore(store => store.currentMonthExpenses);
   const monthOverMonthChange = useExpenseStore(store => store.monthOverMonthChange);
   const categoryBreakdown = useExpenseStore(store => store.categoryBreakdown);
@@ -105,13 +108,16 @@ export function HomeScreen({ onQuickAction }: Props) {
   );
 
   const balanceBadgeText = useMemo(() => {
+    if (!expensesReady) {
+      return 'No change vs last month';
+    }
     if (monthOverMonthChange === 0) {
       return 'No change vs last month';
     }
 
     const direction = monthOverMonthChange < 0 ? '↓' : '↑';
     return `${direction} ${Math.abs(monthOverMonthChange)}% vs last month`;
-  }, [monthOverMonthChange]);
+  }, [expensesReady, monthOverMonthChange]);
 
   const topCategories = categoryBreakdown.slice(0, 3);
   const handlePressExpense = useCallback(
@@ -152,7 +158,12 @@ export function HomeScreen({ onQuickAction }: Props) {
           </View>
         </View>
 
-        <BalanceCard amount={currentMonthExpenses} badgeText={balanceBadgeText} />
+        <BalanceCard
+          amount={currentMonthExpenses}
+          badgeText={balanceBadgeText}
+          loadError={Boolean(expenseError)}
+          loading={!expensesReady && !expenseError}
+        />
 
         <View style={styles.section}>
           <SectionHeader title="Categories" />
@@ -187,7 +198,13 @@ export function HomeScreen({ onQuickAction }: Props) {
 
         <View style={styles.section}>
           <SectionHeader title="Recent Transactions" />
-          <ExpenseList expenses={recentExpenses} onPressExpense={handlePressExpense} />
+          <ExpenseList
+            expenses={recentExpenses}
+            loadError={Boolean(expenseError)}
+            loading={listLoading}
+            onPressExpense={handlePressExpense}
+            onRetryLoad={user?.uid ? () => retryExpenseStoreSync(user.uid) : undefined}
+          />
         </View>
       </AnimatedScreen>
     </ScreenContainer>

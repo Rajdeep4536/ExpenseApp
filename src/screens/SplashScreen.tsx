@@ -74,7 +74,8 @@ export function SplashScreen({ onFinish }: Props) {
 
         startDotAnimation();
 
-        const timer = setTimeout(onFinish, 2000);
+        // Minimum branding time; RootNavigator waits for auth + onboarding flag before leaving splash
+        const timer = setTimeout(onFinish, 2600);
         return () => clearTimeout(timer);
     }, [fadeAnim, scaleAnim, onFinish, startDotAnimation]);
 

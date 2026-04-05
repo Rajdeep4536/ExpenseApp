@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
 import { AnimatedScreen } from '../components/AnimatedScreen';
 import { AppCard } from '../components/AppCard';
@@ -8,7 +8,8 @@ import { ScreenContainer } from '../components/ScreenContainer';
 import { SectionHeader } from '../components/SectionHeader';
 import { TrendingUpIcon, AlertCircleIcon, CheckIcon, WalletIcon } from '../components/icons/AppIcons';
 import { updateMonthlyBudgetLimit } from '../services/profileService';
-import { useExpenseStore } from '../store/expenseStore';
+import { retryExpenseStoreSync, selectExpensesReady, useExpenseStore } from '../store/expenseStore';
+import { EXPENSE_LOAD_FAILED_MESSAGE } from '../utils/expenseFirestoreErrors';
 import { formatCurrency } from '../utils/currency';
 import { spacing, radius } from '../theme/theme';
 import { useUserProfile } from './profile/useUserProfile';
@@ -18,6 +19,8 @@ const DEFAULT_LIMIT = 50_000;
 export function BudgetScreen() {
   const { theme } = useTheme();
   const { profile, user } = useUserProfile();
+  const expensesReady = useExpenseStore(selectExpensesReady);
+  const expenseLoadError = useExpenseStore(store => store.error);
   const currentMonthExpenses = useExpenseStore(store => store.currentMonthExpenses);
   const categoryBreakdown = useExpenseStore(store => store.categoryBreakdown);
   const dailyAverage = useExpenseStore(store => store.dailyAverage);
@@ -37,18 +40,20 @@ export function BudgetScreen() {
   }, [budgetDraft, savedLimit]);
 
   const budgetUsed = useMemo(
-    () => (monthlyLimit > 0 ? (currentMonthExpenses / monthlyLimit) * 100 : 0),
-    [currentMonthExpenses, monthlyLimit],
+    () =>
+      expensesReady && monthlyLimit > 0 ? (currentMonthExpenses / monthlyLimit) * 100 : 0,
+    [currentMonthExpenses, monthlyLimit, expensesReady],
   );
 
   const budgetRemaining = useMemo(
-    () => Math.max(0, monthlyLimit - currentMonthExpenses),
-    [currentMonthExpenses, monthlyLimit],
+    () =>
+      expensesReady ? Math.max(0, monthlyLimit - currentMonthExpenses) : monthlyLimit,
+    [currentMonthExpenses, monthlyLimit, expensesReady],
   );
 
   const isOverBudget = useMemo(
-    () => currentMonthExpenses > monthlyLimit,
-    [currentMonthExpenses, monthlyLimit],
+    () => expensesReady && currentMonthExpenses > monthlyLimit,
+    [currentMonthExpenses, monthlyLimit, expensesReady],
   );
 
   const topSpendingCategory = useMemo(() => categoryBreakdown[0] ?? null, [categoryBreakdown]);
@@ -69,6 +74,22 @@ export function BudgetScreen() {
   );
 
   const budgetStatus = useMemo(() => {
+    if (expenseLoadError) {
+      return {
+        color: theme.colors.danger,
+        icon: AlertCircleIcon,
+        text: 'Could not load',
+        description: EXPENSE_LOAD_FAILED_MESSAGE,
+      };
+    }
+    if (!expensesReady) {
+      return {
+        color: theme.colors.textMuted,
+        icon: CheckIcon,
+        text: 'Loading',
+        description: 'Fetching your spending from the cloud…',
+      };
+    }
     if (isOverBudget) {
       return {
         color: theme.colors.danger,
@@ -91,7 +112,16 @@ export function BudgetScreen() {
       text: 'On track',
       description: 'Nice — spending is within your plan.',
     };
-  }, [budgetUsed, isOverBudget, theme.colors.danger, theme.colors.success, theme.colors.warning]);
+  }, [
+    budgetUsed,
+    expensesReady,
+    isOverBudget,
+    theme.colors.danger,
+    theme.colors.success,
+    theme.colors.textMuted,
+    theme.colors.warning,
+    expenseLoadError,
+  ]);
 
   const handleSaveBudget = useCallback(async () => {
     if (!user?.uid) {
@@ -131,6 +161,30 @@ export function BudgetScreen() {
           <Text style={[styles.title, { color: theme.colors.text }]}>Monthly tracker</Text>
         </View>
 
+        {expenseLoadError ? (
+          <View style={styles.errorRow}>
+            <Text style={[styles.syncNote, { color: theme.colors.textMuted }]}>
+              {EXPENSE_LOAD_FAILED_MESSAGE}
+            </Text>
+            {user?.uid ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => retryExpenseStoreSync(user.uid)}
+                style={({ pressed }) => [
+                  styles.retryBtn,
+                  { backgroundColor: pressed ? theme.colors.surfaceAlt : theme.colors.primary },
+                ]}>
+                <Text style={[styles.retryLabel, { color: '#FFFFFF' }]}>Try again</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+        {!expensesReady && !expenseLoadError ? (
+          <Text style={[styles.syncNote, { color: theme.colors.textMuted }]}>
+            Syncing spending data from Firestore…
+          </Text>
+        ) : null}
+
         <AppCard style={styles.budgetCard}>
           <View style={styles.budgetHeader}>
             <View style={styles.budgetInfo}>
@@ -161,7 +215,7 @@ export function BudgetScreen() {
               />
             </View>
             <Text style={[styles.progressText, { color: theme.colors.textMuted }]}>
-              {budgetUsed.toFixed(1)}% used this month
+              {expensesReady ? `${budgetUsed.toFixed(1)}% used this month` : '—'}
             </Text>
           </View>
 
@@ -169,7 +223,7 @@ export function BudgetScreen() {
             <View style={styles.detailRow}>
               <Text style={[styles.detailLabel, { color: theme.colors.textMuted }]}>Spent</Text>
               <Text style={[styles.detailValue, { color: theme.colors.text }]}>
-                {formatCurrency(currentMonthExpenses)}
+                {expensesReady ? formatCurrency(currentMonthExpenses) : '—'}
               </Text>
             </View>
             <View style={styles.detailRow}>
@@ -179,7 +233,7 @@ export function BudgetScreen() {
                   styles.detailValue,
                   { color: isOverBudget ? theme.colors.danger : theme.colors.success },
                 ]}>
-                {formatCurrency(budgetRemaining)}
+                {expensesReady ? formatCurrency(budgetRemaining) : '—'}
               </Text>
             </View>
           </View>
@@ -229,12 +283,14 @@ export function BudgetScreen() {
               <Text style={[styles.insightTitle, { color: theme.colors.text }]}>Top category</Text>
             </View>
             <Text style={[styles.insightValue, { color: theme.colors.text }]} numberOfLines={2}>
-              {topSpendingCategory?.name || 'No data yet'}
+              {!expensesReady ? '—' : topSpendingCategory?.name || 'No data yet'}
             </Text>
             <Text style={[styles.insightDescription, { color: theme.colors.textMuted }]}>
-              {topSpendingCategory
-                ? formatCurrency(topSpendingCategory.amount)
-                : 'Start tracking expenses to see trends.'}
+              {!expensesReady
+                ? 'Loading…'
+                : topSpendingCategory
+                  ? formatCurrency(topSpendingCategory.amount)
+                  : 'Start tracking expenses to see trends.'}
             </Text>
           </AppCard>
 
@@ -244,7 +300,7 @@ export function BudgetScreen() {
               <Text style={[styles.insightTitle, { color: theme.colors.text }]}>Daily average</Text>
             </View>
             <Text style={[styles.insightValue, { color: theme.colors.text }]}>
-              {formatCurrency(dailyAverage)}
+              {expensesReady ? formatCurrency(dailyAverage) : '—'}
             </Text>
             <Text style={[styles.insightDescription, { color: theme.colors.textMuted }]}>
               Based on the last 7 days you logged
@@ -257,6 +313,25 @@ export function BudgetScreen() {
 }
 
 const styles = StyleSheet.create({
+  errorRow: {
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  retryBtn: {
+    alignSelf: 'flex-start',
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  retryLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  syncNote: {
+    fontSize: 13,
+    fontWeight: '500',
+    marginBottom: spacing.md,
+  },
   header: {
     marginBottom: spacing.lg,
   },

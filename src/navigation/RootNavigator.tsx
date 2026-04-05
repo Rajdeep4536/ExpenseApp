@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { View, StyleSheet } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NavigationContainer } from '@react-navigation/native';
@@ -18,111 +18,130 @@ type AppState = 'splash' | 'onboarding' | 'auth' | 'app';
 type AuthScreen = 'login' | 'forgotPassword';
 
 function NavigationContent() {
-    const [appState, setAppState] = useState<AppState>('splash');
-    const [authScreen, setAuthScreen] = useState<AuthScreen>('login');
-    const [onboardingCompleted, setOnboardingCompleted] = useState<boolean | null>(null);
-    const prevAppStateRef = useRef<AppState>(appState);
-    const { user, loading } = useAuth();
-    const { theme } = useTheme();
+  const [appState, setAppState] = useState<AppState>('splash');
+  const [authScreen, setAuthScreen] = useState<AuthScreen>('login');
+  const [onboardingCompleted, setOnboardingCompleted] = useState<boolean | null>(null);
+  /** True after SplashScreen minimum display time (timer) — never skip splash for logged-in users */
+  const [splashMinElapsed, setSplashMinElapsed] = useState(false);
+  const splashFinishOnceRef = useRef(false);
+  const prevAppStateRef = useRef<AppState>(appState);
+  const { user, loading } = useAuth();
+  const { theme } = useTheme();
 
-    // Check if onboarding has been completed
-    useEffect(() => {
-        const checkOnboardingStatus = async () => {
-            try {
-                const completed = await AsyncStorage.getItem('onboardingCompleted');
-                setOnboardingCompleted(completed === 'true');
-            } catch (error) {
-                console.error('Error checking onboarding status:', error);
-                setOnboardingCompleted(false); // Default to showing onboarding if error
-            }
-        };
-        checkOnboardingStatus();
-    }, []);
-
-    // Navigate based on auth state and onboarding status
-    useEffect(() => {
-        if (!loading && onboardingCompleted !== null) {
-            if (user) {
-                // User is authenticated, show main app
-                setAppState('app');
-            } else {
-                // User is not authenticated
-                if (appState === 'splash') {
-                    // Initial state, stay on splash
-                    setAppState('splash');
-                } else if (!onboardingCompleted) {
-                    // Onboarding not completed, show onboarding
-                    setAppState('onboarding');
-                } else {
-                    // User logged out while in app, return to auth/login
-                    setAppState('auth');
-                }
-            }
-        }
-    }, [appState, user, loading, onboardingCompleted]);
-
-    useEffect(() => {
-        if (appState === 'auth' && prevAppStateRef.current !== 'auth') {
-            setAuthScreen('login');
-        }
-        prevAppStateRef.current = appState;
-    }, [appState]);
-
-    const handleSplashFinish = () => {
-        // Check if user has completed onboarding (simplified: show onboarding on first login)
-        setAppState('onboarding');
+  useEffect(() => {
+    const checkOnboardingStatus = async () => {
+      try {
+        const completed = await AsyncStorage.getItem('onboardingCompleted');
+        setOnboardingCompleted(completed === 'true');
+      } catch (error) {
+        console.error('Error checking onboarding status:', error);
+        setOnboardingCompleted(false);
+      }
     };
+    checkOnboardingStatus();
+  }, []);
 
-    const handleOnboardingComplete = async () => {
-        try {
-            await AsyncStorage.setItem('onboardingCompleted', 'true');
-            setOnboardingCompleted(true);
-        } catch (error) {
-            console.error('Error saving onboarding status:', error);
-        }
-        setAppState('auth');
-    };
+  const handleSplashFinish = useCallback(() => {
+    if (splashFinishOnceRef.current) {
+      return;
+    }
+    splashFinishOnceRef.current = true;
+    setSplashMinElapsed(true);
+  }, []);
 
-    return (
-        <NavigationContainer>
-            {appState === 'splash' && <SplashScreen onFinish={handleSplashFinish} />}
+  /**
+   * Leave splash only after:
+   * - branding timer finished, AND
+   * - auth resolved, AND
+   * - onboarding flag loaded from storage
+   * So the splash is never replaced in the same frame as "Fetching your data" without a proper beat.
+   */
+  useEffect(() => {
+    if (appState !== 'splash') {
+      return;
+    }
+    if (!splashMinElapsed || loading || onboardingCompleted === null) {
+      return;
+    }
 
-            {appState === 'onboarding' && (
-                <OnboardingScreen onComplete={handleOnboardingComplete} />
-            )}
+    if (user) {
+      setAppState('app');
+      return;
+    }
+    if (!onboardingCompleted) {
+      setAppState('onboarding');
+      return;
+    }
+    setAppState('auth');
+  }, [appState, splashMinElapsed, loading, onboardingCompleted, user]);
 
-            {appState === 'auth' && (
-                <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-                    {authScreen === 'login' ? (
-                        <LoginScreen
-                            onAuthSuccess={() => { }}
-                            onBack={() => setAppState('onboarding')}
-                            onForgotPassword={() => setAuthScreen('forgotPassword')}
-                        />
-                    ) : (
-                        <ForgotPasswordScreen onBackToLogin={() => setAuthScreen('login')} />
-                    )}
-                </View>
-            )}
+  /** Logged out while inside the app → login (not splash) */
+  useEffect(() => {
+    if (loading || onboardingCompleted === null) {
+      return;
+    }
+    if (appState === 'app' && !user) {
+      setAppState('auth');
+    }
+  }, [appState, user, loading, onboardingCompleted]);
 
-            {appState === 'app' && <AppNavigator />}
-        </NavigationContainer>
-    );
+  useEffect(() => {
+    if (appState === 'auth' && prevAppStateRef.current !== 'auth') {
+      setAuthScreen('login');
+    }
+    prevAppStateRef.current = appState;
+  }, [appState]);
+
+  const handleOnboardingComplete = async () => {
+    try {
+      await AsyncStorage.setItem('onboardingCompleted', 'true');
+      setOnboardingCompleted(true);
+    } catch (error) {
+      console.error('Error saving onboarding status:', error);
+    }
+    setAppState('auth');
+  };
+
+  return (
+    <NavigationContainer>
+      {appState === 'splash' && <SplashScreen onFinish={handleSplashFinish} />}
+
+      {appState === 'onboarding' && (
+        <OnboardingScreen onComplete={handleOnboardingComplete} />
+      )}
+
+      {appState === 'auth' && (
+        <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+          {authScreen === 'login' ? (
+            <LoginScreen
+              onAuthSuccess={() => {}}
+              onBack={() => setAppState('onboarding')}
+              onForgotPassword={() => setAuthScreen('forgotPassword')}
+            />
+          ) : (
+            <ForgotPasswordScreen onBackToLogin={() => setAuthScreen('login')} />
+          )}
+        </View>
+      )}
+
+      {appState === 'app' && <AppNavigator />}
+    </NavigationContainer>
+  );
 }
 
 /**
  * Root navigator wrapped with AuthProvider
  */
 export function RootNavigator() {
-    return (
-        <AuthProvider>
-            <NavigationContent />
-        </AuthProvider>
-    );
+  return (
+    <AuthProvider>
+      <NavigationContent />
+    </AuthProvider>
+  );
 }
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-    },
+  container: {
+    flex: 1,
+  },
 });

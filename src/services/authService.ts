@@ -16,16 +16,19 @@ export const createUserDocument = async (
         const userSnapshot = await userRef.get();
 
         if (!userSnapshot.exists) {
-            await userRef.set({
-                avatarUrl: '',
-                email,
-                name: getProfileNameFromUser({ displayName: null, email }),
-                notifications: DEFAULT_NOTIFICATION_SETTINGS,
-                phone: '',
-                monthlyBudgetLimit: 50_000,
-                createdAt: firestore.FieldValue.serverTimestamp(),
-                updatedAt: firestore.FieldValue.serverTimestamp(),
-            });
+            await userRef.set(
+                {
+                    avatarUrl: '',
+                    email,
+                    name: getProfileNameFromUser({ displayName: null, email }),
+                    notifications: DEFAULT_NOTIFICATION_SETTINGS,
+                    phone: '',
+                    monthlyBudgetLimit: 50_000,
+                    createdAt: firestore.FieldValue.serverTimestamp(),
+                    updatedAt: firestore.FieldValue.serverTimestamp(),
+                },
+                { merge: true },
+            );
         }
     } catch (error) {
         console.error('Error creating user document:', error);

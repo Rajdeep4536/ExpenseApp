@@ -1,6 +1,10 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useState, useEffect, useRef } from 'react';
-import { addExpense, deleteExpense, getAllExpenses, subscribeToRecentExpenses, updateExpense } from '../services/expenseService';
+import {
+  addExpense,
+  deleteExpense,
+  subscribeToUserExpenses,
+  updateExpense,
+} from '../services/expenseService';
 import { Expense, ExpenseInput, ExpenseUpdateInput } from '../types/expense';
 import {
   getCategoryBreakdown,
@@ -11,6 +15,8 @@ import {
   getWeeklyData,
   sortExpensesByDate,
 } from '../utils/expenseAnalytics';
+import { parseExpenseDate } from '../utils/expenseDisplay';
+import { logAndNormalizeExpenseLoadError } from '../utils/expenseFirestoreErrors';
 
 type ExpenseStoreState = {
   userId: string | null;
@@ -18,10 +24,12 @@ type ExpenseStoreState = {
   recentExpenses: Expense[];
   totalExpenses: number;
   currentMonthExpenses: number;
+  latestExpenseAtMs: number;
   categoryBreakdown: ReturnType<typeof getCategoryBreakdown>;
   weeklyData: ReturnType<typeof getWeeklyData>;
   dailyAverage: number;
   monthOverMonthChange: number;
+  /** At least one Firestore snapshot has been applied for the current user */
   initialized: boolean;
   isHydrating: boolean;
   isRecentLoading: boolean;
@@ -34,6 +42,7 @@ const INITIAL_STATE: ExpenseStoreState = {
   recentExpenses: [],
   totalExpenses: 0,
   currentMonthExpenses: 0,
+  latestExpenseAtMs: 0,
   categoryBreakdown: [],
   weeklyData: [],
   dailyAverage: 0,
@@ -44,70 +53,67 @@ const INITIAL_STATE: ExpenseStoreState = {
   error: null,
 };
 
-const EXPENSE_CACHE_KEY_PREFIX = 'expense-store';
-let state = INITIAL_STATE;
-let hydratePromise: Promise<void> | null = null;
-let recentSubscription: (() => void) | null = null;
-const listeners = new Set<(newState: ExpenseStoreState) => void>();
+const computeLatestExpenseAtMs = (expenses: Expense[]): number => {
+  let max = 0;
+  for (const expense of expenses) {
+    try {
+      const t = parseExpenseDate(expense.date).getTime();
+      if (!Number.isNaN(t)) {
+        max = Math.max(max, t);
+      }
+    } catch {
+      const fallback = Number(expense.createdAt);
+      if (Number.isFinite(fallback)) {
+        max = Math.max(max, fallback);
+      }
+    }
+  }
+  return max;
+};
 
-const getExpenseCacheKey = (userId: string) => `${EXPENSE_CACHE_KEY_PREFIX}:${userId}`;
+/** Kept in sync with `subscribeToUserExpenses` recent window in UI */
+export const RECENT_EXPENSES_WINDOW = 20;
+
+let state = INITIAL_STATE;
+let expensesUnsubscribe: (() => void) | null = null;
+const listeners = new Set<(newState: ExpenseStoreState) => void>();
 
 const emitChange = () => {
   listeners.forEach(listener => listener(state));
 };
 
+const emptyDerived = () => ({
+  expenses: [] as Expense[],
+  totalExpenses: 0,
+  currentMonthExpenses: 0,
+  latestExpenseAtMs: 0,
+  categoryBreakdown: getCategoryBreakdown([]),
+  weeklyData: getWeeklyData([]),
+  dailyAverage: 0,
+  monthOverMonthChange: 0,
+});
+
 const getDerivedState = (expenses: Expense[]) => {
-  const sortedExpenses = sortExpensesByDate(expenses);
+  const safe = Array.isArray(expenses) ? expenses : [];
 
-  return {
-    expenses: sortedExpenses,
-    totalExpenses: getTotalExpenses(sortedExpenses),
-    currentMonthExpenses: getCurrentMonthExpenses(sortedExpenses),
-    categoryBreakdown: getCategoryBreakdown(sortedExpenses),
-    weeklyData: getWeeklyData(sortedExpenses),
-    dailyAverage: getDailyAverage(sortedExpenses),
-    monthOverMonthChange: getMonthOverMonthChange(sortedExpenses),
-  };
-};
-
-const persistExpensesCache = async (userId: string, expenses: Expense[]) => {
   try {
-    await AsyncStorage.setItem(getExpenseCacheKey(userId), JSON.stringify(expenses));
-  } catch (error) {
-    console.warn('Failed to persist expense cache', error);
-  }
-};
+    const sortedExpenses = sortExpensesByDate(safe);
 
-const persistExpensesCacheInBackground = (userId: string, expenses: Expense[]) => {
-  persistExpensesCache(userId, expenses).catch(() => {
-    // persistExpensesCache already logs failures; this only avoids unhandled promises.
-  });
-};
-
-const loadExpensesCache = async (userId: string) => {
-  try {
-    const rawCache = await AsyncStorage.getItem(getExpenseCacheKey(userId));
-
-    if (!rawCache) {
-      return [];
+    return {
+      expenses: sortedExpenses,
+      totalExpenses: getTotalExpenses(sortedExpenses),
+      currentMonthExpenses: getCurrentMonthExpenses(sortedExpenses),
+      latestExpenseAtMs: computeLatestExpenseAtMs(sortedExpenses),
+      categoryBreakdown: getCategoryBreakdown(sortedExpenses),
+      weeklyData: getWeeklyData(sortedExpenses),
+      dailyAverage: getDailyAverage(sortedExpenses),
+      monthOverMonthChange: getMonthOverMonthChange(sortedExpenses),
+    };
+  } catch (e) {
+    if (__DEV__) {
+      console.warn('[SpendWise][expenseStore] getDerivedState failed', e);
     }
-
-    const parsedCache = JSON.parse(rawCache);
-
-    if (!Array.isArray(parsedCache)) {
-      return [];
-    }
-
-    return parsedCache.filter(
-      expense =>
-        expense &&
-        typeof expense.id === 'string' &&
-        typeof expense.userId === 'string' &&
-        Number.isFinite(Number(expense.amount)),
-    ) as Expense[];
-  } catch (error) {
-    console.warn('Failed to load expense cache', error);
-    return [];
+    return emptyDerived();
   }
 };
 
@@ -123,50 +129,40 @@ const setState = (updater: Partial<ExpenseStoreState> | ((currentState: ExpenseS
   emitChange();
 };
 
-const cleanupRecentSubscription = () => {
-  if (recentSubscription) {
-    recentSubscription();
-    recentSubscription = null;
+const cleanupExpensesSubscription = () => {
+  if (expensesUnsubscribe) {
+    expensesUnsubscribe();
+    expensesUnsubscribe = null;
   }
 };
 
-const applyExpenseCollection = (expenses: Expense[]) => ({
-  ...getDerivedState(expenses),
-  initialized: true,
-  isHydrating: false,
-  error: null,
-});
+const applyExpenseCollection = (expenses: Expense[]) => {
+  const safe = Array.isArray(expenses) ? expenses : [];
+  let sorted: Expense[];
+  try {
+    sorted = sortExpensesByDate(safe);
+  } catch (e) {
+    if (__DEV__) {
+      console.warn('[SpendWise][expenseStore] applyExpenseCollection sort failed', e);
+    }
+    sorted = [];
+  }
+
+  return {
+    ...getDerivedState(safe),
+    recentExpenses: sorted.slice(0, RECENT_EXPENSES_WINDOW),
+    initialized: true,
+    isHydrating: false,
+    isRecentLoading: false,
+    error: null,
+  };
+};
 
 const replaceExpense = (expenses: Expense[], nextExpense: Expense) =>
   expenses.map(expense => (expense.id === nextExpense.id ? nextExpense : expense));
 
 const removeExpenseById = (expenses: Expense[], expenseId: string) =>
   expenses.filter(expense => expense.id !== expenseId);
-
-const areExpensesEqual = (left: Expense[], right: Expense[]) => {
-  if (left.length !== right.length) {
-    return false;
-  }
-
-  for (let index = 0; index < left.length; index += 1) {
-    const leftExpense = left[index];
-    const rightExpense = right[index];
-
-    if (
-      leftExpense.id !== rightExpense.id ||
-      leftExpense.amount !== rightExpense.amount ||
-      leftExpense.category !== rightExpense.category ||
-      leftExpense.note !== rightExpense.note ||
-      leftExpense.paymentMethod !== rightExpense.paymentMethod ||
-      leftExpense.date !== rightExpense.date ||
-      leftExpense.createdAt !== rightExpense.createdAt
-    ) {
-      return false;
-    }
-  }
-
-  return true;
-};
 
 export const subscribe = (listener: (newState: ExpenseStoreState) => void) => {
   listeners.add(listener);
@@ -177,9 +173,15 @@ export const subscribe = (listener: (newState: ExpenseStoreState) => void) => {
 
 export const getExpenseStoreSnapshot = () => state;
 
-export const useExpenseStore = <Selected,>(
-  selector: (snapshot: ExpenseStoreState) => Selected,
-) => {
+/** True after the first successful Firestore snapshot for this session (use for analytics / UI). */
+export const selectExpensesReady = (s: ExpenseStoreState) =>
+  Boolean(s.userId && s.initialized && !s.isHydrating && !s.error);
+
+/** First snapshot received OR listener failed — safe to leave global loading gate. */
+export const selectExpensesSettled = (s: ExpenseStoreState) =>
+  Boolean(s.userId && (s.initialized || Boolean(s.error)));
+
+export const useExpenseStore = <Selected,>(selector: (snapshot: ExpenseStoreState) => Selected) => {
   const selectorRef = useRef(selector);
   selectorRef.current = selector;
 
@@ -193,7 +195,25 @@ export const useExpenseStore = <Selected,>(
     const unsubscribe = subscribe((newState: ExpenseStoreState) => {
       const next = pick(newState);
       setSelected(prev => {
-        if (JSON.stringify(prev) !== JSON.stringify(next)) {
+        if (Object.is(prev, next)) {
+          return prev;
+        }
+        const pt = typeof prev;
+        const nt = typeof next;
+        if (pt === 'number' && nt === 'number' && prev === next) {
+          return prev;
+        }
+        if (pt === 'boolean' && nt === 'boolean' && prev === next) {
+          return prev;
+        }
+        if (pt === 'string' && nt === 'string' && prev === next) {
+          return prev;
+        }
+        try {
+          if (JSON.stringify(prev) !== JSON.stringify(next)) {
+            return next;
+          }
+        } catch {
           return next;
         }
         return prev;
@@ -206,121 +226,91 @@ export const useExpenseStore = <Selected,>(
   return selected;
 };
 
-const syncRecentExpenses = (recentExpenses: Expense[]) => {
-  const nextRecentExpenses = sortExpensesByDate(recentExpenses);
-  const mergedExpensesMap = new Map(state.expenses.map(expense => [expense.id, expense]));
-
-  nextRecentExpenses.forEach(expense => {
-    mergedExpensesMap.set(expense.id, expense);
-  });
-
-  const mergedExpenses = sortExpensesByDate(Array.from(mergedExpensesMap.values()));
-
-  if (
-    areExpensesEqual(state.recentExpenses, nextRecentExpenses) &&
-    state.isRecentLoading === false &&
-    state.error === null
-  ) {
+export const initializeExpenseStore = async (userId: string) => {
+  if (!userId.trim()) {
     return;
   }
 
-  setState(currentState => ({
-    ...currentState,
-    ...getDerivedState(mergedExpenses),
-    recentExpenses: nextRecentExpenses,
-    isRecentLoading: false,
-    error: null,
-  }));
-
-  if (state.userId) {
-    persistExpensesCacheInBackground(state.userId, mergedExpenses);
-  }
-};
-
-const hydrateExpenses = async (userId: string) => {
-  setState(currentState => ({
-    ...currentState,
-    isHydrating: true,
-    error: null,
-  }));
-
-  try {
-    let lastVisible = null;
-    let hasMore = true;
-    const aggregatedExpenses: Expense[] = [];
-
-    while (hasMore) {
-      const page = await getAllExpenses(userId, 100, lastVisible);
-      aggregatedExpenses.push(...page.expenses);
-      lastVisible = page.lastVisible;
-      hasMore = page.hasMore && Boolean(page.lastVisible);
-    }
-
-    setState(currentState => ({
-      ...currentState,
-      ...applyExpenseCollection(aggregatedExpenses),
-    }));
-    await persistExpensesCache(userId, aggregatedExpenses);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Failed to load expenses';
-
-    setState(currentState => ({
-      ...currentState,
-      isHydrating: false,
-      error: message,
-    }));
-
-    throw error;
-  }
-};
-
-export const initializeExpenseStore = async (userId: string) => {
   if (state.userId !== userId) {
-    cleanupRecentSubscription();
-    const cachedExpenses = await loadExpensesCache(userId);
+    cleanupExpensesSubscription();
     state = {
       ...INITIAL_STATE,
       userId,
-      ...getDerivedState(cachedExpenses),
-      initialized: cachedExpenses.length > 0,
       isHydrating: true,
       isRecentLoading: true,
+      initialized: false,
+      error: null,
     };
     emitChange();
+    if (__DEV__) {
+      console.log('[SpendWise][Expenses] Store reset; waiting for Firestore — userId=', userId);
+    }
   }
 
-  if (state.userId === userId && state.initialized && recentSubscription && !hydratePromise) {
+  if (state.userId === userId && state.initialized && expensesUnsubscribe) {
     return;
   }
 
-  if (!recentSubscription) {
-    recentSubscription = subscribeToRecentExpenses(
+  if (!expensesUnsubscribe) {
+    expensesUnsubscribe = subscribeToUserExpenses(
       userId,
-      syncRecentExpenses,
-      error => {
-        setState(currentState => ({
-          ...currentState,
+      expenses => {
+        if (__DEV__) {
+          console.log(
+            '[SpendWise][Expenses] Snapshot applied — userId=',
+            userId,
+            'count=',
+            expenses.length,
+          );
+        }
+        setState(current => ({
+          ...current,
+          ...applyExpenseCollection(expenses),
+        }));
+      },
+      err => {
+        cleanupExpensesSubscription();
+        const friendly = logAndNormalizeExpenseLoadError('onSnapshot', err);
+        setState(current => ({
+          ...current,
+          isHydrating: false,
           isRecentLoading: false,
-          error: error.message,
+          initialized: false,
+          error: friendly,
         }));
       },
     );
   }
+};
 
-  if (!hydratePromise) {
-    hydratePromise = hydrateExpenses(userId).finally(() => {
-      hydratePromise = null;
-    });
+/**
+ * After a load failure, tear down the dead listener and subscribe again (e.g. user taps Retry).
+ */
+export const retryExpenseStoreSync = (userId: string) => {
+  if (!userId.trim()) {
+    return;
   }
-
-  await hydratePromise;
+  if (state.userId !== userId) {
+    return;
+  }
+  cleanupExpensesSubscription();
+  setState({
+    ...state,
+    isHydrating: true,
+    isRecentLoading: true,
+    initialized: false,
+    error: null,
+  });
+  void initializeExpenseStore(userId);
 };
 
 export const resetExpenseStore = () => {
-  cleanupRecentSubscription();
-  hydratePromise = null;
+  cleanupExpensesSubscription();
   state = INITIAL_STATE;
   emitChange();
+  if (__DEV__) {
+    console.log('[SpendWise][Expenses] Local store cleared (logout)');
+  }
 };
 
 export const createExpense = async (input: ExpenseInput) => {
@@ -342,7 +332,10 @@ export const createExpense = async (input: ExpenseInput) => {
 
   const previousState = state;
   const optimisticExpenses = [optimisticExpense, ...state.expenses];
-  const optimisticRecentExpenses = sortExpensesByDate([optimisticExpense, ...state.recentExpenses]).slice(0, 20);
+  const optimisticRecentExpenses = sortExpensesByDate([optimisticExpense, ...state.recentExpenses]).slice(
+    0,
+    RECENT_EXPENSES_WINDOW,
+  );
 
   setState(currentState => ({
     ...currentState,
@@ -364,9 +357,8 @@ export const createExpense = async (input: ExpenseInput) => {
     setState(currentState => ({
       ...currentState,
       ...getDerivedState(reconciledExpenses),
-      recentExpenses: sortExpensesByDate(reconciledRecent).slice(0, 20),
+      recentExpenses: sortExpensesByDate(reconciledRecent).slice(0, RECENT_EXPENSES_WINDOW),
     }));
-    await persistExpensesCache(userId, reconciledExpenses);
 
     return savedExpense;
   } catch (error) {
@@ -421,7 +413,6 @@ export const editExpense = async (expenseId: string, updates: ExpenseUpdateInput
 
   try {
     await updateExpense(state.userId, expenseId, updates);
-    await persistExpensesCache(state.userId, updatedExpenses);
   } catch (error) {
     state = previousState;
     emitChange();
@@ -446,7 +437,6 @@ export const removeExpense = async (expenseId: string) => {
 
   try {
     await deleteExpense(state.userId, expenseId);
-    await persistExpensesCache(state.userId, updatedExpenses);
   } catch (error) {
     state = previousState;
     emitChange();

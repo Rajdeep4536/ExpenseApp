@@ -1,8 +1,8 @@
 /**
  * Push + local notifications (FCM + Notifee).
  *
- * Stability: token writes are skipped when unchanged to avoid Firestore snapshot →
- * profile update → re-sync loops. Foreground/background handlers are defensive.
+ * Performance: infrastructure sync (token, permissions, daily trigger) runs ONLY when
+ * notification settings / FCM token identity change — not on every expense update.
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -29,6 +29,11 @@ const DAILY_BODIES = [
   'Money check 💰 — see where you spent today',
   'Small savings = big wins 🚀',
 ];
+
+/** Avoid re-creating the same Notifee daily trigger on every sync (native churn + lag). */
+let lastDailyScheduleKey: string | null = null;
+
+let foregroundUnsubscribe: (() => void) | null = null;
 
 function pickDailyBody(): string {
   const i = Math.floor(Date.now() / 86_400_000) % DAILY_BODIES.length;
@@ -71,7 +76,6 @@ async function ensureChannels(): Promise<void> {
   }
 }
 
-/** Best-effort messaging permission (iOS + no-op / safe on Android). */
 async function requestMessagingPermissionSafe(): Promise<void> {
   try {
     await messaging().requestPermission();
@@ -170,22 +174,43 @@ export async function displayRemoteNotification(
   }
 }
 
-let foregroundAttached = false;
-
 export function attachForegroundMessagingListener(): void {
-  if (foregroundAttached) {
+  if (foregroundUnsubscribe) {
     return;
   }
-  foregroundAttached = true;
-  messaging().onMessage(async remoteMessage => {
-    try {
-      await displayRemoteNotification(remoteMessage);
-    } catch (e) {
-      if (__DEV__) {
-        console.warn('[SpendWise][FCM] onMessage handler error', e);
+  try {
+    foregroundUnsubscribe = messaging().onMessage(async remoteMessage => {
+      try {
+        await displayRemoteNotification(remoteMessage);
+      } catch (e) {
+        if (__DEV__) {
+          console.warn('[SpendWise][FCM] onMessage handler error', e);
+        }
       }
+    });
+    if (__DEV__) {
+      console.log('[SpendWise][FCM] Foreground onMessage attached');
     }
-  });
+  } catch (e) {
+    if (__DEV__) {
+      console.warn('[SpendWise][FCM] attachForegroundMessagingListener failed', e);
+    }
+  }
+}
+
+export function detachForegroundMessagingListener(): void {
+  try {
+    foregroundUnsubscribe?.();
+  } catch (e) {
+    if (__DEV__) {
+      console.warn('[SpendWise][FCM] detachForegroundMessagingListener', e);
+    }
+  } finally {
+    foregroundUnsubscribe = null;
+    if (__DEV__) {
+      console.log('[SpendWise][FCM] Foreground onMessage detached');
+    }
+  }
 }
 
 export async function cancelDailyReminder(): Promise<void> {
@@ -194,14 +219,31 @@ export async function cancelDailyReminder(): Promise<void> {
   } catch {
     // ignore
   }
+  lastDailyScheduleKey = null;
 }
 
-export async function scheduleDailyExpenseReminder(hourLocal: number): Promise<void> {
+export async function scheduleDailyExpenseReminder(
+  hourLocal: number,
+  expenseRemindersEnabled: boolean,
+): Promise<void> {
+  if (!expenseRemindersEnabled) {
+    await cancelDailyReminder();
+    return;
+  }
+
+  const h = Math.min(23, Math.max(0, Math.floor(hourLocal)));
+  const scheduleKey = `daily:${h}`;
+  if (lastDailyScheduleKey === scheduleKey) {
+    if (__DEV__) {
+      console.log('[SpendWise][FCM] Daily trigger unchanged — skip reschedule');
+    }
+    return;
+  }
+
   try {
     await ensureChannels();
     await cancelDailyReminder();
 
-    const h = Math.min(23, Math.max(0, Math.floor(hourLocal)));
     const now = new Date();
     const next = new Date(now);
     next.setHours(h, 0, 0, 0);
@@ -226,6 +268,10 @@ export async function scheduleDailyExpenseReminder(hourLocal: number): Promise<v
         repeatFrequency: RepeatFrequency.DAILY,
       },
     );
+    lastDailyScheduleKey = scheduleKey;
+    if (__DEV__) {
+      console.log('[SpendWise][FCM] Daily reminder scheduled', scheduleKey);
+    }
   } catch (e) {
     if (__DEV__) {
       console.warn('[SpendWise][FCM] scheduleDailyExpenseReminder failed', e);
@@ -238,8 +284,6 @@ async function registerFcmToken(
   knownFirestoreToken?: string | null,
 ): Promise<string | null> {
   try {
-    await requestMessagingPermissionSafe();
-
     if (Platform.OS === 'ios') {
       try {
         await messaging().registerDeviceForRemoteMessages();
@@ -262,15 +306,12 @@ async function registerFcmToken(
     }
 
     if (!token) {
-      if (__DEV__) {
-        console.log('[SpendWise][FCM] getToken returned empty — skip Firestore');
-      }
       return null;
     }
 
     if (knownFirestoreToken === token) {
       if (__DEV__) {
-        console.log('[SpendWise][FCM] Token matches profile — skip write');
+        console.log('[SpendWise][FCM] Token matches Firestore — skip write');
       }
       return token;
     }
@@ -416,13 +457,12 @@ export type PushSyncContext = {
 };
 
 /**
- * Main sync: permissions, FCM token → Firestore, daily local trigger, contextual local alerts.
- * `knownFirestoreFcmToken` should match `profile.fcmToken` to avoid redundant writes.
+ * Token, OS permission, FCM registration, daily Notifee schedule.
+ * Call only when notification settings or known FCM token *identity* changes (not on each expense).
  */
-export async function syncPushNotificationsForUser(
+export async function syncPushInfrastructure(
   userId: string,
   settings: NotificationSettings,
-  ctx: PushSyncContext,
   knownFirestoreFcmToken?: string | null,
 ): Promise<void> {
   try {
@@ -461,30 +501,56 @@ export async function syncPushNotificationsForUser(
     }
 
     await registerFcmToken(userId, knownFirestoreFcmToken ?? undefined);
-
-    if (settings.expenseReminders) {
-      await scheduleDailyExpenseReminder(settings.reminderHourLocal);
-    } else {
-      await cancelDailyReminder();
-    }
-
-    if (AppState.currentState === 'active') {
-      await maybeBudgetLocalAlert(userId, settings, ctx.currentMonthSpend, ctx.monthlyBudgetLimit);
-      await maybeInactivityLocalAlert(userId, settings, {
-        lastExpenseAtMs: ctx.lastExpenseAtMs,
-        expensesInitialized: ctx.expensesInitialized,
-        expensesCount: ctx.expensesCount,
-        accountCreatedAtMs: ctx.accountCreatedAtMs,
-      });
-    }
+    await scheduleDailyExpenseReminder(settings.reminderHourLocal, settings.expenseReminders);
   } catch (e) {
     if (__DEV__) {
-      console.warn('[SpendWise][FCM] syncPushNotificationsForUser failed', e);
+      console.warn('[SpendWise][FCM] syncPushInfrastructure failed', e);
     }
   }
 }
 
+/**
+ * Budget / inactivity nudges — call when app is active (resume or after load), throttled in UI.
+ */
+export async function runLocalEngagementAlerts(
+  userId: string,
+  settings: NotificationSettings,
+  ctx: PushSyncContext,
+): Promise<void> {
+  try {
+    if (!settings.pushEnabled) {
+      return;
+    }
+    if (AppState.currentState !== 'active') {
+      return;
+    }
+    await maybeBudgetLocalAlert(userId, settings, ctx.currentMonthSpend, ctx.monthlyBudgetLimit);
+    await maybeInactivityLocalAlert(userId, settings, {
+      lastExpenseAtMs: ctx.lastExpenseAtMs,
+      expensesInitialized: ctx.expensesInitialized,
+      expensesCount: ctx.expensesCount,
+      accountCreatedAtMs: ctx.accountCreatedAtMs,
+    });
+  } catch (e) {
+    if (__DEV__) {
+      console.warn('[SpendWise][FCM] runLocalEngagementAlerts failed', e);
+    }
+  }
+}
+
+/** @deprecated Prefer syncPushInfrastructure + runLocalEngagementAlerts separately */
+export async function syncPushNotificationsForUser(
+  userId: string,
+  settings: NotificationSettings,
+  ctx: PushSyncContext,
+  knownFirestoreFcmToken?: string | null,
+): Promise<void> {
+  await syncPushInfrastructure(userId, settings, knownFirestoreFcmToken);
+  await runLocalEngagementAlerts(userId, settings, ctx);
+}
+
 export async function teardownPushNotifications(userId: string): Promise<void> {
+  detachForegroundMessagingListener();
   await cancelDailyReminder();
   try {
     await messaging().deleteToken();

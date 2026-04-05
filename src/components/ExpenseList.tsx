@@ -1,16 +1,28 @@
 import React, { memo, useCallback } from 'react';
-import { FlatList, ListRenderItem, StyleSheet, Text } from 'react-native';
+import { FlatList, ListRenderItem, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Expense } from '../types/expense';
 import { useTheme } from '../theme/ThemeContext';
 import { formatExpenseDateLabel, getExpenseColor, getExpenseIcon } from '../utils/expenseDisplay';
+import { EXPENSE_LOAD_FAILED_MESSAGE } from '../utils/expenseFirestoreErrors';
 import { TransactionItem } from './TransactionItem';
 
 type Props = {
   expenses: Expense[];
   onPressExpense: (expense: Expense) => void;
+  /** First load from Firestore — do not show “No expenses yet” while true */
+  loading?: boolean;
+  /** Load failed — show friendly copy, not empty state */
+  loadError?: boolean;
+  onRetryLoad?: () => void;
 };
 
-function ExpenseListComponent({ expenses, onPressExpense }: Props) {
+function ExpenseListComponent({
+  expenses,
+  onPressExpense,
+  loading = false,
+  loadError = false,
+  onRetryLoad,
+}: Props) {
   const { theme } = useTheme();
 
   const keyExtractor = useCallback((item: Expense) => item.id, []);
@@ -32,9 +44,36 @@ function ExpenseListComponent({ expenses, onPressExpense }: Props) {
     [onPressExpense],
   );
 
+  if (loading) {
+    return (
+      <Text style={[styles.hintText, { color: theme.colors.textMuted }]}>Loading transactions…</Text>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <View style={styles.errorWrap}>
+        <Text style={[styles.hintText, { color: theme.colors.textMuted }]}>{EXPENSE_LOAD_FAILED_MESSAGE}</Text>
+        {onRetryLoad ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={onRetryLoad}
+            style={({ pressed }) => [
+              styles.retryBtn,
+              {
+                backgroundColor: pressed ? theme.colors.surfaceAlt : theme.colors.primary,
+              },
+            ]}>
+            <Text style={[styles.retryLabel, { color: '#FFFFFF' }]}>Try again</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    );
+  }
+
   if (expenses.length === 0) {
     return (
-      <Text style={[styles.emptyText, { color: theme.colors.textMuted }]}>
+      <Text style={[styles.hintText, { color: theme.colors.textMuted }]}>
         No expenses yet. Add your first expense to get started.
       </Text>
     );
@@ -59,8 +98,21 @@ function ExpenseListComponent({ expenses, onPressExpense }: Props) {
 export const ExpenseList = memo(ExpenseListComponent);
 
 const styles = StyleSheet.create({
-  emptyText: {
+  errorWrap: {
+    gap: 12,
+  },
+  hintText: {
     fontSize: 13,
     lineHeight: 20,
+  },
+  retryBtn: {
+    alignSelf: 'flex-start',
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  retryLabel: {
+    fontSize: 14,
+    fontWeight: '600',
   },
 });

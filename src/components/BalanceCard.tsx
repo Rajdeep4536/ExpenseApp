@@ -2,15 +2,27 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
 import { formatCurrency } from '../utils/currency';
+import { EXPENSE_LOAD_FAILED_MESSAGE } from '../utils/expenseFirestoreErrors';
 import { radius, shadows, spacing } from '../theme/theme';
 
 type Props = {
   amount?: number;
   badgeText?: string;
+  /** When true, avoids showing ₹0 before Firestore has synced */
+  loading?: boolean;
+  /** When true, shows a short friendly message (never raw Firebase errors) */
+  loadError?: boolean;
 };
 
-export function BalanceCard({ amount = 0, badgeText = 'No change vs last month' }: Props) {
+export function BalanceCard({
+  amount = 0,
+  badgeText = 'No change vs last month',
+  loading = false,
+  loadError = false,
+}: Props) {
   const { theme } = useTheme();
+
+  const showPlaceholder = loading || loadError;
 
   return (
     <View style={[styles.card, { backgroundColor: theme.colors.primary }, shadows.floating]}>
@@ -18,9 +30,17 @@ export function BalanceCard({ amount = 0, badgeText = 'No change vs last month' 
       <View style={styles.orbSmall} />
       <View style={styles.content}>
         <Text style={styles.label}>Total Spent This Month</Text>
-        <Text style={styles.amount}>{formatCurrency(amount)}</Text>
+        <Text style={styles.amount}>
+          {showPlaceholder ? '—' : formatCurrency(amount)}
+        </Text>
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>{badgeText}</Text>
+          <Text style={styles.badgeText}>
+            {loadError
+              ? EXPENSE_LOAD_FAILED_MESSAGE
+              : loading
+                ? 'Syncing from cloud…'
+                : badgeText}
+          </Text>
         </View>
       </View>
     </View>
