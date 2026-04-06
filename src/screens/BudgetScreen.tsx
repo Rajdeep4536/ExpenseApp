@@ -46,8 +46,7 @@ export function BudgetScreen() {
   );
 
   const budgetRemaining = useMemo(
-    () =>
-      expensesReady ? Math.max(0, monthlyLimit - currentMonthExpenses) : monthlyLimit,
+    () => expensesReady ? monthlyLimit - currentMonthExpenses : monthlyLimit,
     [currentMonthExpenses, monthlyLimit, expensesReady],
   );
 
@@ -227,13 +226,15 @@ export function BudgetScreen() {
               </Text>
             </View>
             <View style={styles.detailRow}>
-              <Text style={[styles.detailLabel, { color: theme.colors.textMuted }]}>Remaining</Text>
+              <Text style={[styles.detailLabel, { color: theme.colors.textMuted }]}>
+                {isOverBudget ? 'Over by' : 'Remaining'}
+              </Text>
               <Text
                 style={[
                   styles.detailValue,
                   { color: isOverBudget ? theme.colors.danger : theme.colors.success },
                 ]}>
-                {expensesReady ? formatCurrency(budgetRemaining) : '—'}
+                {expensesReady ? formatCurrency(Math.abs(budgetRemaining)) : '—'}
               </Text>
             </View>
           </View>

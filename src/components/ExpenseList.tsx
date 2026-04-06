@@ -1,14 +1,14 @@
 import React, { memo, useCallback } from 'react';
 import { FlatList, ListRenderItem, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Expense } from '../types/expense';
+import { Transaction } from '../types/expense';
 import { useTheme } from '../theme/ThemeContext';
 import { formatExpenseDateLabel, getExpenseColor, getExpenseIcon } from '../utils/expenseDisplay';
 import { EXPENSE_LOAD_FAILED_MESSAGE } from '../utils/expenseFirestoreErrors';
 import { TransactionItem } from './TransactionItem';
 
 type Props = {
-  expenses: Expense[];
-  onPressExpense: (expense: Expense) => void;
+  expenses: Transaction[];
+  onPressExpense: (expense: Transaction) => void;
   /** First load from Firestore — do not show “No expenses yet” while true */
   loading?: boolean;
   /** Load failed — show friendly copy, not empty state */
@@ -25,12 +25,12 @@ function ExpenseListComponent({
 }: Props) {
   const { theme } = useTheme();
 
-  const keyExtractor = useCallback((item: Expense) => item.id, []);
+  const keyExtractor = useCallback((item: Transaction) => item.id, []);
 
-  const renderItem = useCallback<ListRenderItem<Expense>>(
+  const renderItem = useCallback<ListRenderItem<Transaction>>(
     ({ item, index }) => (
       <TransactionItem
-        amount={-item.amount}
+        amount={item.type === 'expense' ? -item.amount : item.amount}
         category={item.category}
         Icon={getExpenseIcon(item.category)}
         index={index}
@@ -74,7 +74,7 @@ function ExpenseListComponent({
   if (expenses.length === 0) {
     return (
       <Text style={[styles.hintText, { color: theme.colors.textMuted }]}>
-        No expenses yet. Add your first expense to get started.
+        No transactions yet. Tap the + button to add your first one.
       </Text>
     );
   }

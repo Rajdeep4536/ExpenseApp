@@ -298,7 +298,7 @@ const getAllUserExpenses = async (userId: string): Promise<Expense[]> => {
     hasMore = page.hasMore && Boolean(page.lastVisible);
   }
 
-  return sortExpensesByDate(expenses);
+  return sortExpensesByDate(expenses as any);
 };
 
 export const exportUserExpensesCsv = async (userId: string) => {

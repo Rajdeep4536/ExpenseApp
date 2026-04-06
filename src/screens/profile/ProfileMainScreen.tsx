@@ -31,7 +31,9 @@ export function ProfileMainScreen() {
   const { logout } = useAuth();
   const { error, loading, profile, user } = useUserProfile();
   const currentMonthExpenses = useExpenseStore(store => store.currentMonthExpenses);
-  const totalExpensesCount = useExpenseStore(store => store.expenses.length);
+  const totalExpensesCount = useExpenseStore(store =>
+    store.expenses.filter(t => t.type === 'expense').length,
+  );
   const topCategory = useExpenseStore(store => store.categoryBreakdown[0]?.name ?? '');
 
   const stats = useMemo(

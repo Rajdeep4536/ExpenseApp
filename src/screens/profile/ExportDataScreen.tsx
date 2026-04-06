@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Alert, Share, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { AnimatedScreen } from '../../components/AnimatedScreen';
+import { useBackToProfileOnHardwareBack } from './useBackToProfileOnHardwareBack';
 import { AppCard } from '../../components/AppCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { ScreenContainer } from '../../components/ScreenContainer';
@@ -15,6 +16,7 @@ import { useUserProfile } from './useUserProfile';
 
 export function ExportDataScreen() {
   const navigation = useNavigation<any>();
+  useBackToProfileOnHardwareBack();
   const { theme } = useTheme();
   const { user } = useUserProfile();
   const totalExpensesCount = useExpenseStore(store => store.expenses.length);

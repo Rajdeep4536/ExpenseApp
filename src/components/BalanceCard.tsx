@@ -8,6 +8,7 @@ import { radius, shadows, spacing } from '../theme/theme';
 type Props = {
   amount?: number;
   badgeText?: string;
+  title?: string;
   /** When true, avoids showing ₹0 before Firestore has synced */
   loading?: boolean;
   /** When true, shows a short friendly message (never raw Firebase errors) */
@@ -17,6 +18,7 @@ type Props = {
 export function BalanceCard({
   amount = 0,
   badgeText = 'No change vs last month',
+  title = 'Total Spent This Month',
   loading = false,
   loadError = false,
 }: Props) {
@@ -29,7 +31,7 @@ export function BalanceCard({
       <View style={styles.orbLarge} />
       <View style={styles.orbSmall} />
       <View style={styles.content}>
-        <Text style={styles.label}>Total Spent This Month</Text>
+        <Text style={styles.label}>{title}</Text>
         <Text style={styles.amount}>
           {showPlaceholder ? '—' : formatCurrency(amount)}
         </Text>
@@ -52,7 +54,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     marginTop: spacing.sm,
     overflow: 'hidden',
-    padding: spacing.xl,
+    padding: spacing.lg,
     position: 'relative',
   },
   content: {
@@ -84,9 +86,10 @@ const styles = StyleSheet.create({
   },
   amount: {
     color: '#FFFFFF',
-    fontSize: 30,
-    fontWeight: '700',
+    fontSize: 34,
+    fontWeight: '800',
     marginTop: spacing.sm,
+    letterSpacing: -0.5,
   },
   badge: {
     alignSelf: 'flex-start',

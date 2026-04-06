@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { AppState, InteractionManager } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useExpenseStore } from '../store/expenseStore';
@@ -15,7 +15,7 @@ const LOCAL_ALERT_THROTTLE_MS = 90_000;
 /**
  * Registers FCM, persists token to Firestore, schedules local daily reminders.
  * Heavy `syncPushInfrastructure` runs only when notification settings / known FCM token change.
- * Budget / inactivity alerts run on a throttled schedule when the app is active (resume + boot).
+ * Smart local alerts (daily summary, budget, inactivity, saving tip) run on a throttled schedule.
  */
 export function PushNotificationManager() {
   const { user } = useAuth();
@@ -25,6 +25,19 @@ export function PushNotificationManager() {
   const initialized = useExpenseStore(s => s.initialized);
   const currentMonthExpenses = useExpenseStore(s => s.currentMonthExpenses);
   const expensesCount = useExpenseStore(s => s.expenses.length);
+  const categoryBreakdown = useExpenseStore(s => s.categoryBreakdown);
+
+  // Compute today's expense total from the full transaction list
+  const expenses = useExpenseStore(s => s.expenses);
+  const todaySpend = useMemo(() => {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    return expenses
+      .filter(t => t.type === 'expense' && t.date === todayStr)
+      .reduce((sum, t) => sum + t.amount, 0);
+  }, [expenses]);
+
+  // Top spending category this month (first entry in sorted breakdown)
+  const topCategory = categoryBreakdown.length > 0 ? (categoryBreakdown[0].name ?? null) : null;
 
   const settingsKey = profile ? JSON.stringify(profile.notifications) : '';
   const tokenUnsubRef = useRef<(() => void) | null>(null);
@@ -45,6 +58,8 @@ export function PushNotificationManager() {
     expensesInitialized: false,
     expensesCount: 0,
     accountCreatedAtMs: null,
+    todaySpend: 0,
+    topCategory: null,
   });
   ctxRef.current = {
     lastExpenseAtMs: latestExpenseAtMs,
@@ -53,6 +68,8 @@ export function PushNotificationManager() {
     expensesInitialized: initialized,
     expensesCount,
     accountCreatedAtMs: accountCreatedAt,
+    todaySpend,
+    topCategory,
   };
 
   const lastLocalAlertAtRef = useRef(0);

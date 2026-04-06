@@ -3,7 +3,7 @@ import { useNavigation } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { enableScreens } from 'react-native-screens';
 import { CustomTabBar } from './CustomTabBar';
-import { AddExpenseScreen } from '../screens/AddExpenseScreen';
+import { AddTransactionScreen } from '../screens/AddTransactionScreen';
 import { EditExpenseScreen } from '../screens/EditExpenseScreen';
 import { BudgetScreen } from '../screens/BudgetScreen';
 import { HomeScreen } from '../screens/HomeScreen';
@@ -84,7 +84,7 @@ export function AppNavigator() {
           tabBar={renderTabBar}>
           <Tab.Screen component={HomeRoute} name="Home" />
           <Tab.Screen component={BudgetScreen} name="Budget" />
-          <Tab.Screen component={AddExpenseScreen} name="AddExpense" />
+          <Tab.Screen component={AddTransactionScreen} name="AddExpense" />
           <Tab.Screen component={EditExpenseScreen} name="EditExpense" options={{ headerShown: false }} />
           <Tab.Screen component={InsightsScreen} name="Insights" />
           <Tab.Screen component={ProfileScreen} name="Profile" />

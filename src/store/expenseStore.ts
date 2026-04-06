@@ -4,13 +4,17 @@ import {
   deleteExpense,
   subscribeToUserExpenses,
   updateExpense,
+  addTransaction,
 } from '../services/expenseService';
-import { Expense, ExpenseInput, ExpenseUpdateInput } from '../types/expense';
+import { Expense, ExpenseInput, ExpenseUpdateInput, Transaction, TransactionInput } from '../types/expense';
 import {
   getCategoryBreakdown,
   getCurrentMonthExpenses,
+  getCurrentMonthIncome,
+  getCurrentMonthBalance,
   getDailyAverage,
   getMonthOverMonthChange,
+  getPreviousMonthExpenses,
   getTotalExpenses,
   getWeeklyData,
   sortExpensesByDate,
@@ -20,15 +24,18 @@ import { logAndNormalizeExpenseLoadError } from '../utils/expenseFirestoreErrors
 
 type ExpenseStoreState = {
   userId: string | null;
-  expenses: Expense[];
-  recentExpenses: Expense[];
+  expenses: Transaction[];
+  recentExpenses: Transaction[];
   totalExpenses: number;
   currentMonthExpenses: number;
+  currentMonthIncome: number;
+  currentMonthBalance: number;
   latestExpenseAtMs: number;
   categoryBreakdown: ReturnType<typeof getCategoryBreakdown>;
   weeklyData: ReturnType<typeof getWeeklyData>;
   dailyAverage: number;
   monthOverMonthChange: number;
+  previousMonthExpenses: number;
   /** At least one Firestore snapshot has been applied for the current user */
   initialized: boolean;
   isHydrating: boolean;
@@ -42,11 +49,14 @@ const INITIAL_STATE: ExpenseStoreState = {
   recentExpenses: [],
   totalExpenses: 0,
   currentMonthExpenses: 0,
+  currentMonthIncome: 0,
+  currentMonthBalance: 0,
   latestExpenseAtMs: 0,
   categoryBreakdown: [],
   weeklyData: [],
   dailyAverage: 0,
   monthOverMonthChange: 0,
+  previousMonthExpenses: 0,
   initialized: false,
   isHydrating: false,
   isRecentLoading: false,
@@ -83,31 +93,37 @@ const emitChange = () => {
 };
 
 const emptyDerived = () => ({
-  expenses: [] as Expense[],
+  expenses: [] as Transaction[],
   totalExpenses: 0,
   currentMonthExpenses: 0,
+  currentMonthIncome: 0,
+  currentMonthBalance: 0,
   latestExpenseAtMs: 0,
   categoryBreakdown: getCategoryBreakdown([]),
   weeklyData: getWeeklyData([]),
   dailyAverage: 0,
   monthOverMonthChange: 0,
+  previousMonthExpenses: 0,
 });
 
-const getDerivedState = (expenses: Expense[]) => {
-  const safe = Array.isArray(expenses) ? expenses : [];
+const getDerivedState = (transactions: Transaction[]) => {
+  const safe = Array.isArray(transactions) ? transactions : [];
 
   try {
-    const sortedExpenses = sortExpensesByDate(safe);
+    const sortedTransactions = sortExpensesByDate(safe);
 
     return {
-      expenses: sortedExpenses,
-      totalExpenses: getTotalExpenses(sortedExpenses),
-      currentMonthExpenses: getCurrentMonthExpenses(sortedExpenses),
-      latestExpenseAtMs: computeLatestExpenseAtMs(sortedExpenses),
-      categoryBreakdown: getCategoryBreakdown(sortedExpenses),
-      weeklyData: getWeeklyData(sortedExpenses),
-      dailyAverage: getDailyAverage(sortedExpenses),
-      monthOverMonthChange: getMonthOverMonthChange(sortedExpenses),
+      expenses: sortedTransactions,
+      totalExpenses: getTotalExpenses(sortedTransactions),
+      currentMonthExpenses: getCurrentMonthExpenses(sortedTransactions),
+      currentMonthIncome: getCurrentMonthIncome(sortedTransactions),
+      currentMonthBalance: getCurrentMonthBalance(sortedTransactions),
+      latestExpenseAtMs: computeLatestExpenseAtMs(sortedTransactions),
+      categoryBreakdown: getCategoryBreakdown(sortedTransactions),
+      weeklyData: getWeeklyData(sortedTransactions),
+      dailyAverage: getDailyAverage(sortedTransactions),
+      monthOverMonthChange: getMonthOverMonthChange(sortedTransactions),
+      previousMonthExpenses: getPreviousMonthExpenses(sortedTransactions),
     };
   } catch (e) {
     if (__DEV__) {
@@ -138,9 +154,14 @@ const cleanupExpensesSubscription = () => {
 
 const applyExpenseCollection = (expenses: Expense[]) => {
   const safe = Array.isArray(expenses) ? expenses : [];
-  let sorted: Expense[];
+  // Convert Expense[] to Transaction[] for backward compatibility
+  const transactions: Transaction[] = safe.map(expense => ({
+    ...expense,
+    type: (expense as any).type || 'expense', // Default to 'expense' for backward compatibility
+  }));
+  let sorted: Transaction[];
   try {
-    sorted = sortExpensesByDate(safe);
+    sorted = sortExpensesByDate(transactions);
   } catch (e) {
     if (__DEV__) {
       console.warn('[SpendWise][expenseStore] applyExpenseCollection sort failed', e);
@@ -149,7 +170,7 @@ const applyExpenseCollection = (expenses: Expense[]) => {
   }
 
   return {
-    ...getDerivedState(safe),
+    ...getDerivedState(transactions),
     recentExpenses: sorted.slice(0, RECENT_EXPENSES_WINDOW),
     initialized: true,
     isHydrating: false,
@@ -158,11 +179,11 @@ const applyExpenseCollection = (expenses: Expense[]) => {
   };
 };
 
-const replaceExpense = (expenses: Expense[], nextExpense: Expense) =>
-  expenses.map(expense => (expense.id === nextExpense.id ? nextExpense : expense));
+const replaceExpense = (transactions: Transaction[], nextTransaction: Transaction) =>
+  transactions.map(transaction => (transaction.id === nextTransaction.id ? nextTransaction : transaction));
 
-const removeExpenseById = (expenses: Expense[], expenseId: string) =>
-  expenses.filter(expense => expense.id !== expenseId);
+const removeExpenseById = (transactions: Transaction[], transactionId: string) =>
+  transactions.filter(transaction => transaction.id !== transactionId);
 
 export const subscribe = (listener: (newState: ExpenseStoreState) => void) => {
   listeners.add(listener);
@@ -314,15 +335,21 @@ export const resetExpenseStore = () => {
 };
 
 export const createExpense = async (input: ExpenseInput) => {
+  // For backward compatibility, create a transaction with type 'expense'
+  return createTransaction({ ...input, type: 'expense' });
+};
+
+export const createTransaction = async (input: TransactionInput) => {
   if (!state.userId) {
     throw new Error('User is not authenticated');
   }
 
   const userId = state.userId;
-  const optimisticExpense: Expense = {
+  const optimisticTransaction: Transaction = {
     id: `temp-${Date.now()}`,
     userId,
     amount: input.amount,
+    type: input.type,
     category: input.category,
     note: input.note?.trim() ?? '',
     paymentMethod: input.paymentMethod?.trim() || 'UPI',
@@ -331,36 +358,36 @@ export const createExpense = async (input: ExpenseInput) => {
   };
 
   const previousState = state;
-  const optimisticExpenses = [optimisticExpense, ...state.expenses];
-  const optimisticRecentExpenses = sortExpensesByDate([optimisticExpense, ...state.recentExpenses]).slice(
+  const optimisticTransactions = [optimisticTransaction, ...state.expenses];
+  const optimisticRecentTransactions = sortExpensesByDate([optimisticTransaction, ...state.recentExpenses]).slice(
     0,
     RECENT_EXPENSES_WINDOW,
   );
 
   setState(currentState => ({
     ...currentState,
-    ...getDerivedState(optimisticExpenses),
-    recentExpenses: optimisticRecentExpenses,
+    ...getDerivedState(optimisticTransactions),
+    recentExpenses: optimisticRecentTransactions,
   }));
 
   try {
-    const savedExpense = await addExpense(userId, input);
-    const reconciledExpenses = replaceExpense(getExpenseStoreSnapshot().expenses, {
-      ...savedExpense,
-      createdAt: optimisticExpense.createdAt,
+    const savedTransaction = await addTransaction(userId, input);
+    const reconciledTransactions = replaceExpense(getExpenseStoreSnapshot().expenses, {
+      ...savedTransaction,
+      createdAt: optimisticTransaction.createdAt,
     });
     const reconciledRecent = replaceExpense(getExpenseStoreSnapshot().recentExpenses, {
-      ...savedExpense,
-      createdAt: optimisticExpense.createdAt,
+      ...savedTransaction,
+      createdAt: optimisticTransaction.createdAt,
     });
 
     setState(currentState => ({
       ...currentState,
-      ...getDerivedState(reconciledExpenses),
+      ...getDerivedState(reconciledTransactions),
       recentExpenses: sortExpensesByDate(reconciledRecent).slice(0, RECENT_EXPENSES_WINDOW),
     }));
 
-    return savedExpense;
+    return savedTransaction;
   } catch (error) {
     state = previousState;
     emitChange();
@@ -405,10 +432,18 @@ export const editExpense = async (expenseId: string, updates: ExpenseUpdateInput
       : expense,
   );
 
+  const updatedTransactions = updatedExpenses.map(expense => ({
+    ...expense,
+    type: (expense as any).type || 'expense',
+  })) as Transaction[];
+
   setState(currentState => ({
     ...currentState,
-    ...getDerivedState(updatedExpenses),
-    recentExpenses: sortExpensesByDate(updatedRecentExpenses),
+    ...getDerivedState(updatedTransactions),
+    recentExpenses: sortExpensesByDate(updatedRecentExpenses.map(expense => ({
+      ...expense,
+      type: (expense as any).type || 'expense',
+    })) as Transaction[]),
   }));
 
   try {
@@ -429,10 +464,19 @@ export const removeExpense = async (expenseId: string) => {
   const updatedExpenses = removeExpenseById(state.expenses, expenseId);
   const updatedRecentExpenses = removeExpenseById(state.recentExpenses, expenseId);
 
+  const updatedTransactions = updatedExpenses.map(expense => ({
+    ...expense,
+    type: (expense as any).type || 'expense',
+  })) as Transaction[];
+  const updatedRecentTransactions = updatedRecentExpenses.map(expense => ({
+    ...expense,
+    type: (expense as any).type || 'expense',
+  })) as Transaction[];
+
   setState(currentState => ({
     ...currentState,
-    ...getDerivedState(updatedExpenses),
-    recentExpenses: updatedRecentExpenses,
+    ...getDerivedState(updatedTransactions),
+    recentExpenses: updatedRecentTransactions,
   }));
 
   try {

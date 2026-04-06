@@ -23,6 +23,8 @@ export function InsightsScreen() {
   const totalExpenses = useExpenseStore(store => store.totalExpenses);
   const dailyAverage = useExpenseStore(store => store.dailyAverage);
   const monthOverMonthChange = useExpenseStore(store => store.monthOverMonthChange);
+  const currentMonthExpenses = useExpenseStore(store => store.currentMonthExpenses);
+  const previousMonthExpenses = useExpenseStore(store => store.previousMonthExpenses);
 
   const comparisonLabel = useMemo(() => {
     if (!expensesReady) {
@@ -39,12 +41,16 @@ export function InsightsScreen() {
     if (!expensesReady) {
       return 'Loading analytics…';
     }
-    if (monthOverMonthChange >= 0) {
-      return 'Spending increased this month';
+    if (monthOverMonthChange > 0) {
+      return 'Spending up vs last month';
     }
-
-    return `You saved ${formatCurrency(Math.round((Math.abs(monthOverMonthChange) / 100) * totalExpenses))}`;
-  }, [expensesReady, monthOverMonthChange, totalExpenses]);
+    if (monthOverMonthChange === 0 || previousMonthExpenses === 0) {
+      return 'Same as last month';
+    }
+    // Saved = how much less was spent this month vs last month
+    const savedAmount = previousMonthExpenses - currentMonthExpenses;
+    return `You saved ${formatCurrency(Math.max(0, Math.round(savedAmount)))} vs last month`;
+  }, [expensesReady, monthOverMonthChange, previousMonthExpenses, currentMonthExpenses]);
 
   const insightText = useMemo(() => {
     if (!expensesReady) {

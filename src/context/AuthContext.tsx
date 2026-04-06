@@ -12,6 +12,7 @@ import { resetExpenseStore } from '../store/expenseStore';
 interface AuthContextType {
     user: FirebaseAuthTypes.User | null;
     loading: boolean;
+    isAuthLoading: boolean;
     error: string;
     otpLoading: boolean;
 
@@ -39,7 +40,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
         const unsubscribe = subscribeToAuthState((authUser) => {
             setUser(authUser);
             setLoading(false);
-            if (!authUser) {
+            if (authUser) {
+                setError('');
+            } else {
                 resetExpenseStore();
             }
         });
@@ -143,6 +146,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const value: AuthContextType = useMemo(() => ({
         user,
         loading,
+        isAuthLoading: loading,
         error,
         otpLoading: authLoading,
         loginWithEmail,

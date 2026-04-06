@@ -3,6 +3,13 @@
  *
  * Performance: infrastructure sync (token, permissions, daily trigger) runs ONLY when
  * notification settings / FCM token identity change — not on every expense update.
+ *
+ * Smart local alerts:
+ *  - Daily summary  (6–9 PM once/day) — today's spend + top category
+ *  - Inactivity     (no expense logged for 2+ days)
+ *  - Budget alert   (80% of monthly budget reached)
+ *  - Saving tip     (spending ≥ 90% of budget — one-time encouragement)
+ *  - Max 2 local notifications per day; none after 10 PM.
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -30,6 +37,13 @@ const DAILY_BODIES = [
   'Small savings = big wins 🚀',
 ];
 
+const SAVING_TIPS = [
+  "You're spending a lot this month 👀 — try the 24-hour rule before your next big purchase.",
+  'Big spender energy detected 💸 — maybe skip one takeout this week?',
+  "Your wallet called, it's tired 😅 — time to hit the brakes on spending.",
+  "Almost at budget limit! Small swaps = big savings 🎯 — cook one meal at home today?",
+];
+
 /** Avoid re-creating the same Notifee daily trigger on every sync (native churn + lag). */
 let lastDailyScheduleKey: string | null = null;
 
@@ -40,9 +54,62 @@ function pickDailyBody(): string {
   return DAILY_BODIES[i];
 }
 
+function pickSavingTip(): string {
+  const i = Math.floor(Date.now() / 86_400_000) % SAVING_TIPS.length;
+  return SAVING_TIPS[i];
+}
+
 function todayKey(): string {
   return new Date().toISOString().slice(0, 10);
 }
+
+/** True if the current local hour is >= 22 (10 PM). */
+function isAfter10PM(): boolean {
+  return new Date().getHours() >= 22;
+}
+
+/** True if the current local hour is within the daily-summary window (6–9 PM). */
+function isInDailySummaryWindow(): boolean {
+  const h = new Date().getHours();
+  return h >= 18 && h < 21;
+}
+
+// ─── Daily notification count cap (max 2 per day) ──────────────────────────
+
+const NOTIF_COUNT_PREFIX = 'spendwise:notif-count:';
+
+async function getDailyNotifCount(userId: string): Promise<number> {
+  try {
+    const raw = await AsyncStorage.getItem(`${NOTIF_COUNT_PREFIX}${userId}:${todayKey()}`);
+    return raw ? parseInt(raw, 10) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+async function incrementDailyNotifCount(userId: string): Promise<void> {
+  try {
+    const key = `${NOTIF_COUNT_PREFIX}${userId}:${todayKey()}`;
+    const current = await getDailyNotifCount(userId);
+    await AsyncStorage.setItem(key, String(current + 1));
+  } catch {
+    // non-critical
+  }
+}
+
+/**
+ * Returns true if we can still send a local notification today.
+ * Guards: not after 10 PM, less than 2 already sent today.
+ */
+async function canSendLocalNotification(userId: string): Promise<boolean> {
+  if (isAfter10PM()) {
+    return false;
+  }
+  const count = await getDailyNotifCount(userId);
+  return count < 2;
+}
+
+// ─── Channel setup ──────────────────────────────────────────────────────────
 
 async function ensureChannels(): Promise<void> {
   if (Platform.OS !== 'android') {
@@ -75,6 +142,8 @@ async function ensureChannels(): Promise<void> {
     }
   }
 }
+
+// ─── Permission helpers ──────────────────────────────────────────────────────
 
 async function requestMessagingPermissionSafe(): Promise<void> {
   try {
@@ -138,6 +207,8 @@ export async function requestNotificationPermission(): Promise<boolean> {
   return notifeeOk;
 }
 
+// ─── Remote notification display ─────────────────────────────────────────────
+
 export async function displayRemoteNotification(
   remoteMessage: FirebaseMessagingTypes.RemoteMessage | null | undefined,
 ): Promise<void> {
@@ -173,6 +244,8 @@ export async function displayRemoteNotification(
     }
   }
 }
+
+// ─── Foreground messaging listener ───────────────────────────────────────────
 
 export function attachForegroundMessagingListener(): void {
   if (foregroundUnsubscribe) {
@@ -212,6 +285,8 @@ export function detachForegroundMessagingListener(): void {
     }
   }
 }
+
+// ─── Daily reminder trigger (scheduled) ──────────────────────────────────────
 
 export async function cancelDailyReminder(): Promise<void> {
   try {
@@ -278,6 +353,8 @@ export async function scheduleDailyExpenseReminder(
     }
   }
 }
+
+// ─── FCM token management ──────────────────────────────────────────────────
 
 async function registerFcmToken(
   userId: string,
@@ -357,6 +434,65 @@ export function subscribeToTokenRefresh(userId: string): () => void {
   }
 }
 
+// ─── Smart local alert functions ──────────────────────────────────────────────
+
+/**
+ * Daily spending summary — fires once per day during the 6–9 PM window.
+ * Shows today's total spend and top spending category.
+ */
+async function maybeDailySummaryAlert(
+  userId: string,
+  settings: NotificationSettings,
+  todaySpend: number,
+  topCategory: string | null,
+): Promise<void> {
+  if (!settings.pushEnabled || !settings.expenseReminders) {
+    return;
+  }
+  if (!isInDailySummaryWindow()) {
+    return;
+  }
+  if (todaySpend <= 0) {
+    return;
+  }
+
+  const key = `spendwise:daily-summary:${userId}:${todayKey()}`;
+  const done = await AsyncStorage.getItem(key);
+  if (done) {
+    return;
+  }
+
+  if (!(await canSendLocalNotification(userId))) {
+    return;
+  }
+
+  const amountStr = `₹${Math.round(todaySpend).toLocaleString('en-IN')}`;
+  const body = topCategory
+    ? `You spent ${amountStr} today. ${topCategory} is your top category 📊`
+    : `You spent ${amountStr} today. Check your dashboard for the full picture 📊`;
+
+  try {
+    await ensureChannels();
+    await notifee.displayNotification({
+      id: `daily-summary-${userId}-${todayKey()}`,
+      title: "Today's spending recap 📋",
+      body,
+      android: { channelId: CHANNEL_DAILY, pressAction: { id: 'default' } },
+      ios: { sound: 'default' },
+    });
+    await AsyncStorage.setItem(key, '1');
+    await incrementDailyNotifCount(userId);
+  } catch (e) {
+    if (__DEV__) {
+      console.warn('[SpendWise][FCM] daily summary alert failed', e);
+    }
+  }
+}
+
+/**
+ * Budget alert — fires once per day when spending hits 80%+ of monthly budget.
+ * Shows the actual percentage used so the user knows exactly where they stand.
+ */
 async function maybeBudgetLocalAlert(
   userId: string,
   settings: NotificationSettings,
@@ -366,7 +502,12 @@ async function maybeBudgetLocalAlert(
   if (!settings.pushEnabled || !settings.budgetAlerts) {
     return;
   }
-  if (budgetLimit <= 0 || currentSpend <= budgetLimit) {
+  if (budgetLimit <= 0) {
+    return;
+  }
+
+  const pct = currentSpend / budgetLimit;
+  if (pct < 0.8) {
     return;
   }
 
@@ -376,16 +517,27 @@ async function maybeBudgetLocalAlert(
     return;
   }
 
+  if (!(await canSendLocalNotification(userId))) {
+    return;
+  }
+
+  const pctUsed = Math.min(Math.round(pct * 100), 100);
+  const body =
+    pct >= 1
+      ? "Whoa! You've blown past your budget 😬 — time to pump the brakes."
+      : `You've used ${pctUsed}% of your budget ⚠️ — spend wisely for the rest of the month!`;
+
   try {
     await ensureChannels();
     await notifee.displayNotification({
       id: `budget-${userId}-${todayKey()}`,
       title: 'Budget heads-up ⚠️',
-      body: "Hey! You've crossed your monthly budget ⚠️",
+      body,
       android: { channelId: CHANNEL_ALERTS, pressAction: { id: 'default' } },
       ios: { sound: 'default' },
     });
     await AsyncStorage.setItem(key, '1');
+    await incrementDailyNotifCount(userId);
   } catch (e) {
     if (__DEV__) {
       console.warn('[SpendWise][FCM] budget local alert failed', e);
@@ -393,6 +545,9 @@ async function maybeBudgetLocalAlert(
   }
 }
 
+/**
+ * Inactivity reminder — fires once per day when no expense has been logged for 2+ days.
+ */
 async function maybeInactivityLocalAlert(
   userId: string,
   settings: NotificationSettings,
@@ -430,22 +585,83 @@ async function maybeInactivityLocalAlert(
     return;
   }
 
+  if (!(await canSendLocalNotification(userId))) {
+    return;
+  }
+
+  const inactivityMessages = [
+    "Hey, haven't seen you in a while 👀 — log your latest spends before they vanish!",
+    "Skipping expense tracking? Your budget misses you 💔",
+    "2 days, no logs. Your wallet's keeping secrets 🤫 — time to check in!",
+    "Quick check-in needed! Your spending is untracked and that's lowkey risky 😅",
+  ];
+  const body = inactivityMessages[Math.floor(Date.now() / 86_400_000) % inactivityMessages.length];
+
   try {
     await ensureChannels();
     await notifee.displayNotification({
       id: `inactivity-${userId}-${todayKey()}`,
       title: 'We miss you 👀',
-      body: 'Track your spending now!',
+      body,
       android: { channelId: CHANNEL_ALERTS, pressAction: { id: 'default' } },
       ios: { sound: 'default' },
     });
     await AsyncStorage.setItem(key, '1');
+    await incrementDailyNotifCount(userId);
   } catch (e) {
     if (__DEV__) {
       console.warn('[SpendWise][FCM] inactivity local alert failed', e);
     }
   }
 }
+
+/**
+ * Saving tip — fires once when spending crosses 90%+ of budget.
+ * Separate from the budget alert; fires at most once per month.
+ */
+async function maybeSavingTipAlert(
+  userId: string,
+  settings: NotificationSettings,
+  currentSpend: number,
+  budgetLimit: number,
+): Promise<void> {
+  if (!settings.pushEnabled || !settings.budgetAlerts) {
+    return;
+  }
+  if (budgetLimit <= 0 || currentSpend / budgetLimit < 0.9) {
+    return;
+  }
+
+  const monthKey = new Date().toISOString().slice(0, 7); // YYYY-MM
+  const key = `spendwise:saving-tip:${userId}:${monthKey}`;
+  const done = await AsyncStorage.getItem(key);
+  if (done) {
+    return;
+  }
+
+  if (!(await canSendLocalNotification(userId))) {
+    return;
+  }
+
+  try {
+    await ensureChannels();
+    await notifee.displayNotification({
+      id: `saving-tip-${userId}-${monthKey}`,
+      title: 'Saving tip 💡',
+      body: pickSavingTip(),
+      android: { channelId: CHANNEL_ALERTS, pressAction: { id: 'default' } },
+      ios: { sound: 'default' },
+    });
+    await AsyncStorage.setItem(key, '1');
+    await incrementDailyNotifCount(userId);
+  } catch (e) {
+    if (__DEV__) {
+      console.warn('[SpendWise][FCM] saving tip alert failed', e);
+    }
+  }
+}
+
+// ─── Public API ───────────────────────────────────────────────────────────────
 
 export type PushSyncContext = {
   lastExpenseAtMs: number;
@@ -454,6 +670,10 @@ export type PushSyncContext = {
   expensesInitialized: boolean;
   expensesCount: number;
   accountCreatedAtMs: number | null;
+  /** Total amount spent today (expenses only). */
+  todaySpend: number;
+  /** Name of the top spending category this month, or null if no data. */
+  topCategory: string | null;
 };
 
 /**
@@ -510,7 +730,9 @@ export async function syncPushInfrastructure(
 }
 
 /**
- * Budget / inactivity nudges — call when app is active (resume or after load), throttled in UI.
+ * Smart engagement alerts — call when app is active (resume or after load), throttled in UI.
+ * Order: daily summary → budget alert → saving tip → inactivity (priority order).
+ * Each individual alert guards its own 10 PM + daily-cap check.
  */
 export async function runLocalEngagementAlerts(
   userId: string,
@@ -524,7 +746,11 @@ export async function runLocalEngagementAlerts(
     if (AppState.currentState !== 'active') {
       return;
     }
+
+    // Run in priority order — each function guards the daily cap internally
+    await maybeDailySummaryAlert(userId, settings, ctx.todaySpend, ctx.topCategory);
     await maybeBudgetLocalAlert(userId, settings, ctx.currentMonthSpend, ctx.monthlyBudgetLimit);
+    await maybeSavingTipAlert(userId, settings, ctx.currentMonthSpend, ctx.monthlyBudgetLimit);
     await maybeInactivityLocalAlert(userId, settings, {
       lastExpenseAtMs: ctx.lastExpenseAtMs,
       expensesInitialized: ctx.expensesInitialized,

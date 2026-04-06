@@ -4,15 +4,23 @@ import { expenseCategories } from '../data/mockData';
 import { CategoryChip } from './CategoryChip';
 import { spacing } from '../theme/theme';
 
+type Category = {
+  id: string;
+  name: string;
+  color: string;
+  Icon: React.ComponentType<any>;
+};
+
 type Props = {
   selectedCategory: string | null;
   onSelectCategory: (categoryId: string) => void;
+  categories?: Category[];
 };
 
-export function CategorySelector({ onSelectCategory, selectedCategory }: Props) {
+export function CategorySelector({ onSelectCategory, selectedCategory, categories = expenseCategories }: Props) {
   return (
     <View style={styles.categoryGrid}>
-      {expenseCategories.map(category => (
+      {categories.map(category => (
         <CategoryChip
           key={category.id}
           Icon={category.Icon}
@@ -30,7 +38,8 @@ const styles = StyleSheet.create({
   categoryGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.sm,
     justifyContent: 'space-between',
+    marginHorizontal: -spacing.sm,
+    paddingVertical: spacing.xs,
   },
 });

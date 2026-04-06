@@ -199,6 +199,20 @@ export const LoaderIcon = createIcon(({ color, strokeWidth }) => (
   <Path d="M21 12a9 9 0 1 1-6.219-8.56" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
 ));
 
+export const BriefcaseIcon = createIcon(({ color, strokeWidth }) => (
+  <>
+    <Rect x="2" y="7" width="20" height="14" rx="2" ry="2" stroke={color} strokeWidth={strokeWidth} />
+    <Path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" stroke={color} strokeWidth={strokeWidth} />
+  </>
+));
+
+export const DollarIcon = createIcon(({ color, strokeWidth }) => (
+  <>
+    <Path d="M12 1v22" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
+    <Path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
+  </>
+));
+
 export const LockIcon = createIcon(({ color, strokeWidth }) => (
   <>
     <Rect x="3" y="11" width="18" height="11" rx="2" ry="2" stroke={color} strokeWidth={strokeWidth} />

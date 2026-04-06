@@ -5,6 +5,10 @@ import {
   ExpenseQueryResult,
   ExpenseUpdateInput,
   FirestoreExpenseDocument,
+  Transaction,
+  TransactionInput,
+  TransactionQueryResult,
+  FirestoreTransactionDocument,
 } from '../types/expense';
 import { parseExpenseDate, toExpenseDate } from '../utils/expenseDisplay';
 
@@ -93,6 +97,23 @@ const sanitizeExpenseInput = (input: ExpenseInput) => {
   };
 };
 
+const sanitizeTransactionInput = (input: TransactionInput) => {
+  const parsedDate = parseExpenseDate(input.date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    throw new Error('Transaction date is invalid.');
+  }
+
+  return {
+    amount: sanitizeAmount(input.amount),
+    type: input.type,
+    category: sanitizeCategory(input.category),
+    date: parsedDate,
+    note: sanitizeNote(input.note),
+    paymentMethod: sanitizePaymentMethod(input.paymentMethod),
+  };
+};
+
 const sanitizeExpenseUpdates = (updates: ExpenseUpdateInput) => {
   const sanitizedUpdates: Record<string, unknown> = {};
 
@@ -129,14 +150,15 @@ const sanitizeExpenseUpdates = (updates: ExpenseUpdateInput) => {
 
 const mapExpenseDocument = (
   document: FirebaseFirestoreTypes.QueryDocumentSnapshot<FirebaseFirestoreTypes.DocumentData>,
-): Expense => {
-  const data = document.data() as FirestoreExpenseDocument;
+): Transaction => {
+  const data = document.data() as FirestoreTransactionDocument;
   const createdAt = normalizeCreatedAt(data.createdAt);
 
   return {
     id: document.id,
     userId: String(data.userId ?? ''),
     amount: Number.isFinite(Number(data.amount)) ? Number(data.amount) : 0,
+    type: (data.type as Transaction['type']) || 'expense', // Default to 'expense' for backward compatibility
     category: sanitizeCategory(data.category),
     note: sanitizeNote(data.note),
     paymentMethod: sanitizePaymentMethod(data.paymentMethod),
@@ -201,6 +223,42 @@ export const addExpense = async (userId: string, input: ExpenseInput): Promise<E
   };
 };
 
+export const addTransaction = async (userId: string, input: TransactionInput): Promise<Transaction> => {
+  if (!userId.trim()) {
+    throw new Error('User is not authenticated.');
+  }
+
+  const documentRef = firestore().collection(EXPENSES_COLLECTION).doc();
+  const sanitizedInput = sanitizeTransactionInput(input);
+
+  const payload = {
+    id: documentRef.id,
+    userId,
+    amount: sanitizedInput.amount,
+    type: sanitizedInput.type,
+    category: sanitizedInput.category,
+    note: sanitizedInput.note,
+    paymentMethod: sanitizedInput.paymentMethod,
+    date: firestore.Timestamp.fromDate(sanitizedInput.date),
+    createdAt: firestore.FieldValue.serverTimestamp(),
+    updatedAt: firestore.FieldValue.serverTimestamp(),
+  };
+
+  await documentRef.set(payload);
+
+  return {
+    id: documentRef.id,
+    userId,
+    amount: payload.amount,
+    type: payload.type,
+    category: payload.category,
+    note: payload.note,
+    paymentMethod: payload.paymentMethod,
+    date: toExpenseDate(sanitizedInput.date),
+    createdAt: Date.now(),
+  };
+};
+
 export const getRecentExpenses = async (
   userId: string,
   limitCount = DEFAULT_LIMIT,
@@ -210,7 +268,7 @@ export const getRecentExpenses = async (
   const lastDocument = snapshot.docs.length > 0 ? snapshot.docs[snapshot.docs.length - 1] : null;
 
   return {
-    expenses: sortExpensesByCreatedAtDesc(snapshot.docs.map(mapExpenseDocument)),
+    expenses: sortExpensesByCreatedAtDesc(snapshot.docs.map(mapExpenseDocument)) as Expense[],
     lastVisible: lastDocument,
     hasMore: snapshot.docs.length === limitCount,
   };
@@ -225,7 +283,7 @@ export const getAllExpenses = async (
   const lastDocument = snapshot.docs.length > 0 ? snapshot.docs[snapshot.docs.length - 1] : null;
 
   return {
-    expenses: sortExpensesByCreatedAtDesc(snapshot.docs.map(mapExpenseDocument)),
+    expenses: sortExpensesByCreatedAtDesc(snapshot.docs.map(mapExpenseDocument)) as Expense[],
     lastVisible: lastDocument,
     hasMore: snapshot.docs.length === limitCount,
   };
@@ -256,7 +314,7 @@ export const subscribeToUserExpenses = (
         if (__DEV__) {
           console.log('[SpendWise][Expenses] Fetched expenses:', sorted.length, 'User ID:', userId);
         }
-        onUpdate(sorted);
+        onUpdate(sorted as Expense[]);
       },
       error => {
         onError?.(error instanceof Error ? error : new Error(String(error)));

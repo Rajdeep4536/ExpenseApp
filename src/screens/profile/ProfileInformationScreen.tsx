@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, StyleSheet, Text, View, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { AnimatedScreen } from '../../components/AnimatedScreen';
+import { useBackToProfileOnHardwareBack } from './useBackToProfileOnHardwareBack';
 import { AppCard } from '../../components/AppCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { ScreenContainer } from '../../components/ScreenContainer';
@@ -17,6 +18,7 @@ import { useUserProfile } from './useUserProfile';
 export function ProfileInformationScreen() {
   const navigation = useNavigation<any>();
   const { theme } = useTheme();
+  useBackToProfileOnHardwareBack();
   const { error, loading, profile, user } = useUserProfile();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');

@@ -1,10 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -22,25 +19,35 @@ import { CheckIcon, CloseIcon, PenIcon, TrashIcon } from '../components/icons/Ap
 import { editExpense, removeExpense, useExpenseStore } from '../store/expenseStore';
 import { useTheme } from '../theme/ThemeContext';
 import { radius, spacing } from '../theme/theme';
-import { expenseCategories } from '../data/mockData';
-import { Expense } from '../types/expense';
+import { expenseCategories, incomeCategories } from '../data/mockData';
+import { Transaction } from '../types/expense';
 import { getTodayExpenseDate, MAX_SINGLE_EXPENSE_INR } from '../utils/expenseDisplay';
 
 type EditExpenseRouteParams = {
   expenseId: string;
-  expense?: Expense;
+  expense: Transaction;
 };
+
+const ALL_CATEGORIES = [...expenseCategories, ...incomeCategories];
 
 export function EditExpenseScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { theme } = useTheme();
-  const { expense: routeExpense, expenseId } = route.params as EditExpenseRouteParams;
+
+  // route.params is always current on every render when navigating with a Tab.Navigator.
+  // Using it directly (not liveExpense from store) avoids stale closures in useExpenseStore
+  // that only update on store emissions, not on expenseId changes.
+  const params = (route.params ?? {}) as Partial<EditExpenseRouteParams>;
+  const expenseId = params.expenseId ?? '';
+  const routeExpense = params.expense ?? null;
+
   const isStoreInitialized = useExpenseStore(store => store.initialized);
-  const liveExpense = useExpenseStore(store =>
-    store.expenses.find(item => item.id === expenseId) ?? store.recentExpenses.find(item => item.id === expenseId),
-  );
-  const expense = liveExpense ?? routeExpense ?? null;
+
+  // Derived from routeExpense so they're always in sync with the current navigation
+  const transactionType = routeExpense?.type ?? 'expense';
+  const categories = transactionType === 'income' ? incomeCategories : expenseCategories;
+  const typeLabel = transactionType === 'income' ? 'Income' : 'Expense';
 
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
@@ -50,69 +57,65 @@ export function EditExpenseScreen() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [saved, setSaved] = useState(false);
 
+  // Repopulate the form whenever we navigate to a different expense (expenseId changes).
+  // Keying on expenseId (not expense?.id from a store lookup) ensures the effect re-runs
+  // correctly even when the store hasn't emitted a change since the last navigation.
   useEffect(() => {
-    if (!expense && !isStoreInitialized) {
-      return;
-    }
+    if (!expenseId) return;
 
-    if (!expense) {
-      Alert.alert('Expense not found', 'This expense is no longer available.', [
-        {
-          text: 'OK',
-          onPress: () => navigation.navigate('Home'),
-        },
+    if (!routeExpense) {
+      // Only show "not found" after the store has finished loading
+      if (!isStoreInitialized) return;
+      Alert.alert('Transaction not found', 'This transaction is no longer available.', [
+        { text: 'OK', onPress: () => navigation.navigate('Home') },
       ]);
       return;
     }
 
-    setAmount(String(expense.amount));
-    setNote(expense.note);
-    setDate(expense.date || getTodayExpenseDate());
-    const categoryId =
-      expenseCategories.find(category => category.name === expense.category)?.id ?? 'other';
-    setSelectedCategory(categoryId);
-  }, [expense, isStoreInitialized, navigation, routeExpense]);
+    setAmount(String(routeExpense.amount));
+    setNote(routeExpense.note ?? '');
+    setDate(routeExpense.date || getTodayExpenseDate());
+
+    // Look up the category ID from the type-specific list first, then fall back to all
+    const type = routeExpense.type ?? 'expense';
+    const catList = type === 'income' ? incomeCategories : expenseCategories;
+    const matchedId =
+      catList.find(c => c.name === routeExpense.category)?.id ??
+      ALL_CATEGORIES.find(c => c.name === routeExpense.category)?.id ??
+      'other';
+    setSelectedCategory(matchedId);
+  }, [expenseId, isStoreInitialized]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const amountError = useMemo(() => {
-    const amountNum = Number(amount);
-    if (amount.trim().length > 0 && !Number.isNaN(amountNum)) {
-      if (amountNum > MAX_SINGLE_EXPENSE_INR) {
-        return 'Maximum amount is ₹5,00,000';
-      }
-      if (amountNum <= 0) {
-        return 'Amount must be greater than 0';
-      }
+    const n = Number(amount);
+    if (amount.trim().length > 0 && !Number.isNaN(n)) {
+      if (n > MAX_SINGLE_EXPENSE_INR) return 'Maximum amount is ₹5,00,000';
+      if (n <= 0) return 'Amount must be greater than 0';
     }
     return null;
   }, [amount]);
 
   const isReady = useMemo(() => {
-    const amountNum = Number(amount);
-    if (amount.trim().length === 0 || Number.isNaN(amountNum) || amountNum <= 0) {
-      return false;
-    }
-    if (amountNum > MAX_SINGLE_EXPENSE_INR) {
-      return false;
-    }
+    const n = Number(amount);
+    if (amount.trim().length === 0 || Number.isNaN(n) || n <= 0) return false;
+    if (n > MAX_SINGLE_EXPENSE_INR) return false;
     return Boolean(selectedCategory) && date.trim().length > 0;
   }, [amount, date, selectedCategory]);
 
   const handleSave = async () => {
-    if (!isReady) {
-      return;
-    }
+    if (!isReady || !expenseId) return;
 
     const categoryName =
-      expenseCategories.find(category => category.id === selectedCategory)?.name ?? 'Other';
+      categories.find(c => c.id === selectedCategory)?.name ?? 'Other';
 
     try {
       setIsSaving(true);
       await editExpense(expenseId, {
         amount: Number(amount),
-        note,
+        note: note.trim(),
         category: categoryName,
         date,
-        paymentMethod: expense?.paymentMethod ?? 'UPI',
+        paymentMethod: routeExpense?.paymentMethod ?? 'UPI',
       });
       setSaved(true);
       setTimeout(() => {
@@ -120,22 +123,19 @@ export function EditExpenseScreen() {
         navigation.goBack();
       }, 600);
     } catch {
-      Alert.alert('Unable to save', 'Your changes could not be saved. Please try again.');
+      Alert.alert(
+        'Unable to save',
+        'Your changes could not be saved. Please try again.',
+      );
     } finally {
       setIsSaving(false);
     }
   };
 
   const confirmDelete = () => {
-    if (!expenseId) {
-      return;
-    }
-
-    Alert.alert('Delete expense', 'This expense will be removed permanently.', [
-      {
-        text: 'Cancel',
-        style: 'cancel',
-      },
+    if (!expenseId) return;
+    Alert.alert('Delete transaction', 'This transaction will be removed permanently.', [
+      { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
         style: 'destructive',
@@ -145,7 +145,10 @@ export function EditExpenseScreen() {
             await removeExpense(expenseId);
             navigation.navigate('Home');
           } catch {
-            Alert.alert('Unable to delete', 'Your expense could not be deleted. Please try again.');
+            Alert.alert(
+              'Unable to delete',
+              'Your transaction could not be deleted. Please try again.',
+            );
           } finally {
             setIsDeleting(false);
           }
@@ -156,20 +159,16 @@ export function EditExpenseScreen() {
 
   return (
     <ScreenContainer>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
-        style={styles.keyboardRoot}>
-        <AnimatedScreen preset="modal">
-          <ScrollView
-            contentContainerStyle={styles.scrollContent}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}>
-            <View style={styles.container}>
+      <AnimatedScreen preset="modal">
+        {/* Header */}
         <View style={styles.headerRow}>
           <View>
-            <Text style={[styles.eyebrow, { color: theme.colors.textMuted }]}>Manage Expense</Text>
-            <Text style={[styles.title, { color: theme.colors.text }]}>Edit Expense</Text>
+            <Text style={[styles.eyebrow, { color: theme.colors.textMuted }]}>
+              Manage {typeLabel}
+            </Text>
+            <Text style={[styles.title, { color: theme.colors.text }]}>
+              Edit {typeLabel}
+            </Text>
           </View>
           <Pressable
             onPress={() => navigation.goBack()}
@@ -185,12 +184,15 @@ export function EditExpenseScreen() {
           </Pressable>
         </View>
 
+        {/* Amount */}
         <AppCard style={styles.amountCard}>
           <View style={styles.amountTitleRow}>
             <PenIcon color={theme.colors.primary} size={18} />
-            <Text style={[styles.amountLabel, { color: theme.colors.textMuted }]}>Amount</Text>
+            <Text style={[styles.amountLabel, { color: theme.colors.textMuted }]}>
+              Amount
+            </Text>
           </View>
-          <View style={styles.amountRow}>
+          <View style={[styles.amountRow, { borderBottomColor: theme.colors.border }]}>
             <Text style={[styles.currency, { color: theme.colors.text }]}>₹</Text>
             <TextInput
               keyboardType="number-pad"
@@ -202,23 +204,29 @@ export function EditExpenseScreen() {
             />
           </View>
           {amountError ? (
-            <Text style={[styles.amountError, { color: theme.colors.danger }]}>{amountError}</Text>
+            <Text style={[styles.amountError, { color: theme.colors.danger }]}>
+              {amountError}
+            </Text>
           ) : null}
         </AppCard>
 
+        {/* Category */}
         <View style={styles.section}>
           <SectionHeader title="Category" />
           <CategorySelector
+            categories={categories}
             onSelectCategory={setSelectedCategory}
             selectedCategory={selectedCategory}
           />
         </View>
 
+        {/* Date */}
         <View style={styles.section}>
           <SectionHeader title="Date" />
           <ExpenseDatePicker onChange={setDate} value={date} />
         </View>
 
+        {/* Note */}
         <View style={styles.section}>
           <SectionHeader title="Note" />
           <TextInput
@@ -240,6 +248,7 @@ export function EditExpenseScreen() {
           />
         </View>
 
+        {/* Footer actions */}
         <View style={styles.footer}>
           <PrimaryButton
             disabled={!isReady || isSaving || isDeleting}
@@ -253,38 +262,23 @@ export function EditExpenseScreen() {
             onPress={confirmDelete}
             style={({ pressed }) => [
               styles.deleteButton,
-              { borderColor: theme.colors.danger, opacity: pressed ? 0.85 : 1 },
+              {
+                borderColor: theme.colors.danger,
+                opacity: pressed ? 0.85 : 1,
+              },
             ]}>
             <TrashIcon color={theme.colors.danger} size={18} />
             <Text style={[styles.deleteText, { color: theme.colors.danger }]}>
-              {isDeleting ? 'Deleting...' : 'Delete Expense'}
+              {isDeleting ? 'Deleting...' : `Delete ${typeLabel}`}
             </Text>
           </Pressable>
         </View>
-            </View>
-          </ScrollView>
-        </AnimatedScreen>
-      </KeyboardAvoidingView>
+      </AnimatedScreen>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  keyboardRoot: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingBottom: spacing.xxxl * 2,
-  },
-  container: {
-    flex: 1,
-  },
-  amountError: {
-    fontSize: 12,
-    marginTop: spacing.sm,
-    textAlign: 'center',
-  },
   headerRow: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -327,8 +321,10 @@ const styles = StyleSheet.create({
   },
   amountRow: {
     alignItems: 'center',
+    borderBottomWidth: 1,
     flexDirection: 'row',
     justifyContent: 'center',
+    paddingBottom: spacing.sm,
   },
   currency: {
     fontSize: 36,
@@ -336,9 +332,16 @@ const styles = StyleSheet.create({
     marginRight: spacing.sm,
   },
   amountInput: {
+    flex: 1,
     fontSize: 36,
     fontWeight: '700',
-    minWidth: 140,
+    minWidth: 100,
+    paddingVertical: 0,
+    textAlign: 'center',
+  },
+  amountError: {
+    fontSize: 12,
+    marginTop: spacing.sm,
     textAlign: 'center',
   },
   section: {
@@ -352,9 +355,8 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   footer: {
-    marginTop: 'auto',
+    marginTop: spacing.xl,
     paddingBottom: spacing.xl,
-    paddingTop: spacing.xl,
   },
   deleteButton: {
     alignItems: 'center',

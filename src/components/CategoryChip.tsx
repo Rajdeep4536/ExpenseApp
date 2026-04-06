@@ -2,7 +2,7 @@ import React from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 import {PressableScale} from './PressableScale';
 import {useTheme} from '../theme/ThemeContext';
-import {radius} from '../theme/theme';
+import {radius, spacing} from '../theme/theme';
 
 type Props = {
   Icon: React.ComponentType<{color?: string; size?: number}>;
@@ -27,7 +27,11 @@ export function CategoryChip({
         style={[
           styles.container,
           isSelected
-            ? {backgroundColor: theme.colors.primary}
+            ? {
+                backgroundColor: theme.colors.primary,
+                borderWidth: 2,
+                borderColor: theme.colors.primaryLight,
+              }
             : {
                 backgroundColor: theme.colors.surface,
                 borderColor: theme.colors.border,
@@ -37,9 +41,9 @@ export function CategoryChip({
         <View
           style={[
             styles.iconWrap,
-            {backgroundColor: isSelected ? 'rgba(255,255,255,0.18)' : color},
+            {backgroundColor: isSelected ? theme.colors.surface : color},
           ]}>
-          <Icon color="#FFFFFF" size={16} />
+          <Icon color={isSelected ? theme.colors.primary : "#FFFFFF"} size={16} />
         </View>
         <Text
           style={[
@@ -55,14 +59,16 @@ export function CategoryChip({
 
 const styles = StyleSheet.create({
   wrapper: {
-    width: '23.5%',
+    width: '47%',
+    marginBottom: spacing.sm,
+    paddingHorizontal: spacing.sm,
   },
   container: {
     alignItems: 'center',
     borderRadius: radius.md,
-    minHeight: 84,
-    paddingHorizontal: 8,
-    paddingVertical: 12,
+    minHeight: 96,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
   },
   iconWrap: {
     alignItems: 'center',
@@ -73,7 +79,7 @@ const styles = StyleSheet.create({
     width: 32,
   },
   label: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '600',
     textAlign: 'center',
   },

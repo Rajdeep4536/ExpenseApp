@@ -10,6 +10,8 @@ import {
   UsersIcon,
   UtensilsIcon,
   ZapIcon,
+  BriefcaseIcon,
+  DollarIcon,
 } from '../components/icons/AppIcons';
 import {colors} from '../theme/colors';
 
@@ -28,5 +30,12 @@ export const expenseCategories = [
   {id: 'fun', name: 'Fun', color: colors.chart5, Icon: FilmIcon},
   {id: 'health', name: 'Health', color: colors.primary, Icon: HeartIcon},
   {id: 'trip', name: 'Trip', color: colors.chart2, Icon: PlaneIcon},
+  {id: 'other', name: 'Other', color: colors.textMuted, Icon: GamepadIcon},
+];
+
+export const incomeCategories = [
+  {id: 'salary', name: 'Salary', color: colors.success, Icon: BriefcaseIcon},
+  {id: 'freelance', name: 'Freelance', color: colors.primary, Icon: DollarIcon},
+  {id: 'bonus', name: 'Bonus', color: colors.chart1, Icon: DollarIcon},
   {id: 'other', name: 'Other', color: colors.textMuted, Icon: GamepadIcon},
 ];

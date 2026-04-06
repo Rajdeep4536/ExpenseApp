@@ -1,4 +1,4 @@
-import React, { PropsWithChildren } from 'react';
+import React, { PropsWithChildren, useRef } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -11,20 +11,26 @@ import { useTheme } from '../theme/ThemeContext';
 
 type Props = PropsWithChildren<{
   contentStyle?: ViewStyle;
+  scrollViewRef?: React.RefObject<ScrollView | null>;
 }>;
 
-export function ScreenContainer({ children, contentStyle }: Props) {
+export function ScreenContainer({ children, contentStyle, scrollViewRef }: Props) {
   const { theme } = useTheme();
+  const internalScrollRef = useRef<ScrollView>(null);
+  const scrollRef = scrollViewRef || internalScrollRef;
 
   return (
     <SafeAreaView edges={['top']} style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 40 : 20}
         style={styles.flex}>
         <ScrollView
+          ref={scrollRef}
           bounces={false}
           contentContainerStyle={[styles.content, contentStyle]}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
           showsVerticalScrollIndicator={false}>
           {children}
         </ScrollView>

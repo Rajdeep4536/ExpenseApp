@@ -29,5 +29,6 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: radius.lg,
     borderWidth: 1,
+    padding: 20,
   },
 });

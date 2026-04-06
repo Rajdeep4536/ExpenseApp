@@ -26,12 +26,10 @@ import { spacing, radius } from '../../theme/theme';
 import { useAuth } from '../../context/AuthContext';
 
 type Props = {
-    onBack?: () => void;
-    onAuthSuccess?: () => void;
     onForgotPassword?: () => void;
 };
 
-export function LoginScreen({ onAuthSuccess, onBack: _onBack, onForgotPassword }: Props) {
+export function LoginScreen({ onForgotPassword }: Props) {
     const { theme } = useTheme();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -55,7 +53,6 @@ export function LoginScreen({ onAuthSuccess, onBack: _onBack, onForgotPassword }
             } else {
                 await loginWithEmail(email, password);
             }
-            onAuthSuccess?.();
         } catch (err) {
             console.error('Auth error:', err);
         }
@@ -165,7 +162,9 @@ export function LoginScreen({ onAuthSuccess, onBack: _onBack, onForgotPassword }
                         )}
 
                         <Text style={[styles.helper, { color: theme.colors.textMuted }]}>
-                            Don't have an account? Continue to create one automatically.
+                            {isSignUp
+                                ? 'Fill in the details above to create your account.'
+                                : 'Enter your credentials to access your account.'}
                         </Text>
                         <PrimaryButton
                             label={otpLoading ? 'Processing...' : 'Continue'}

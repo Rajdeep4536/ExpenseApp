@@ -1,5 +1,5 @@
 import { colors } from '../theme/colors';
-import { Expense } from '../types/expense';
+import { Transaction } from '../types/expense';
 import { parseExpenseDate, toExpenseDate } from './expenseDisplay';
 
 type CategoryBreakdownItem = {
@@ -56,34 +56,35 @@ const normalizeDisplayPercentages = (amounts: number[], total: number): number[]
   return result;
 };
 
-const getSortableExpenseTime = (expense: Expense) => {
-  const parsedDate = parseExpenseDate(expense.date);
+const getSortableExpenseTime = (transaction: Transaction) => {
+  const parsedDate = parseExpenseDate(transaction.date);
 
   if (!Number.isNaN(parsedDate.getTime())) {
     return parsedDate.getTime();
   }
 
-  return expense.createdAt;
+  return transaction.createdAt;
 };
 
-const sortByCreatedAtDesc = (left: Expense, right: Expense) =>
+const sortByCreatedAtDesc = (left: Transaction, right: Transaction) =>
   getSortableExpenseTime(right) - getSortableExpenseTime(left);
 
-export const sortExpensesByDate = (expenses: Expense[]) => [...expenses].sort(sortByCreatedAtDesc);
+export const sortExpensesByDate = (transactions: Transaction[]) => [...transactions].sort(sortByCreatedAtDesc);
 
-export const getTotalExpenses = (expenses: Expense[]) =>
-  expenses.reduce((sum, expense) => sum + Math.max(expense.amount, 0), 0);
+export const getTotalExpenses = (transactions: Transaction[]) =>
+  transactions.filter(t => t.type === 'expense').reduce((sum, transaction) => sum + Math.max(transaction.amount, 0), 0);
 
-export const getCategoryBreakdown = (expenses: Expense[]): CategoryBreakdownItem[] => {
-  const totalExpenses = getTotalExpenses(expenses);
+export const getCategoryBreakdown = (transactions: Transaction[], type: 'expense' | 'income' = 'expense'): CategoryBreakdownItem[] => {
+  const filteredTransactions = transactions.filter(t => t.type === type);
+  const totalAmount = filteredTransactions.reduce((sum, transaction) => sum + Math.max(transaction.amount, 0), 0);
 
-  if (totalExpenses === 0) {
+  if (totalAmount === 0) {
     return [];
   }
 
-  const grouped = expenses.reduce<Record<string, number>>((result, expense) => {
-    const key = expense.category || 'Other';
-    result[key] = (result[key] ?? 0) + Math.max(expense.amount, 0);
+  const grouped = filteredTransactions.reduce<Record<string, number>>((result, transaction) => {
+    const key = transaction.category || 'Other';
+    result[key] = (result[key] ?? 0) + Math.max(transaction.amount, 0);
     return result;
   }, {});
 
@@ -91,7 +92,7 @@ export const getCategoryBreakdown = (expenses: Expense[]): CategoryBreakdownItem
     ([, leftAmount], [, rightAmount]) => rightAmount - leftAmount,
   );
   const amounts = sorted.map(([, amount]) => amount);
-  const percentages = normalizeDisplayPercentages(amounts, totalExpenses);
+  const percentages = normalizeDisplayPercentages(amounts, totalAmount);
 
   return sorted.map(([name, amount], index) => ({
     name,
@@ -101,7 +102,8 @@ export const getCategoryBreakdown = (expenses: Expense[]): CategoryBreakdownItem
   }));
 };
 
-export const getWeeklyData = (expenses: Expense[]): WeeklyDataItem[] => {
+export const getWeeklyData = (transactions: Transaction[], type: 'expense' | 'income' = 'expense'): WeeklyDataItem[] => {
+  const filteredTransactions = transactions.filter(t => t.type === type);
   const now = new Date();
   const days = Array.from({ length: 7 }, (_, index) => {
     const date = new Date(now);
@@ -116,8 +118,8 @@ export const getWeeklyData = (expenses: Expense[]): WeeklyDataItem[] => {
 
   const weeklyMap = new Map(days.map(day => [day.key, day]));
 
-  expenses.forEach(expense => {
-    const date = parseExpenseDate(expense.date);
+  filteredTransactions.forEach(transaction => {
+    const date = parseExpenseDate(transaction.date);
     if (Number.isNaN(date.getTime())) {
       return;
     }
@@ -127,7 +129,7 @@ export const getWeeklyData = (expenses: Expense[]): WeeklyDataItem[] => {
     const day = weeklyMap.get(key);
 
     if (day) {
-      day.amount += Math.max(expense.amount, 0);
+      day.amount += Math.max(transaction.amount, 0);
     }
   });
 
@@ -137,45 +139,58 @@ export const getWeeklyData = (expenses: Expense[]): WeeklyDataItem[] => {
   }));
 };
 
-export const getCurrentMonthExpenses = (expenses: Expense[]) => {
+export const getCurrentMonthTransactions = (transactions: Transaction[]) => {
   const now = new Date();
 
-  return expenses.reduce((sum, expense) => {
-    const expenseDate = parseExpenseDate(expense.date);
-    if (Number.isNaN(expenseDate.getTime())) {
+  return transactions.reduce((sum, transaction) => {
+    const transactionDate = parseExpenseDate(transaction.date);
+    if (Number.isNaN(transactionDate.getTime())) {
       return sum;
     }
 
     const isCurrentMonth =
-      expenseDate.getMonth() === now.getMonth() &&
-      expenseDate.getFullYear() === now.getFullYear();
+      transactionDate.getMonth() === now.getMonth() &&
+      transactionDate.getFullYear() === now.getFullYear();
 
-    return isCurrentMonth ? sum + Math.max(expense.amount, 0) : sum;
+    return isCurrentMonth ? sum + Math.max(transaction.amount, 0) : sum;
   }, 0);
 };
 
-export const getPreviousMonthExpenses = (expenses: Expense[]) => {
+export const getCurrentMonthExpenses = (transactions: Transaction[]) => {
+  return getCurrentMonthTransactions(transactions.filter(t => t.type === 'expense'));
+};
+
+export const getCurrentMonthIncome = (transactions: Transaction[]) => {
+  return getCurrentMonthTransactions(transactions.filter(t => t.type === 'income'));
+};
+
+export const getCurrentMonthBalance = (transactions: Transaction[]) => {
+  return getCurrentMonthIncome(transactions) - getCurrentMonthExpenses(transactions);
+};
+
+export const getPreviousMonthExpenses = (transactions: Transaction[]) => {
+  const filteredTransactions = transactions.filter(t => t.type === 'expense');
   const now = new Date();
   const previousMonth = now.getMonth() === 0 ? 11 : now.getMonth() - 1;
   const previousMonthYear = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
 
-  return expenses.reduce((sum, expense) => {
-    const expenseDate = parseExpenseDate(expense.date);
-    if (Number.isNaN(expenseDate.getTime())) {
+  return filteredTransactions.reduce((sum, transaction) => {
+    const transactionDate = parseExpenseDate(transaction.date);
+    if (Number.isNaN(transactionDate.getTime())) {
       return sum;
     }
 
     const isPreviousMonth =
-      expenseDate.getMonth() === previousMonth &&
-      expenseDate.getFullYear() === previousMonthYear;
+      transactionDate.getMonth() === previousMonth &&
+      transactionDate.getFullYear() === previousMonthYear;
 
-    return isPreviousMonth ? sum + Math.max(expense.amount, 0) : sum;
+    return isPreviousMonth ? sum + Math.max(transaction.amount, 0) : sum;
   }, 0);
 };
 
-export const getMonthOverMonthChange = (expenses: Expense[]) => {
-  const currentMonthTotal = getCurrentMonthExpenses(expenses);
-  const previousMonthTotal = getPreviousMonthExpenses(expenses);
+export const getMonthOverMonthChange = (transactions: Transaction[]) => {
+  const currentMonthTotal = getCurrentMonthExpenses(transactions);
+  const previousMonthTotal = getPreviousMonthExpenses(transactions);
 
   if (previousMonthTotal === 0) {
     return 0;
@@ -184,8 +199,8 @@ export const getMonthOverMonthChange = (expenses: Expense[]) => {
   return Math.round(((currentMonthTotal - previousMonthTotal) / previousMonthTotal) * 100);
 };
 
-export const getDailyAverage = (expenses: Expense[]) => {
-  const weeklyData = getWeeklyData(expenses);
+export const getDailyAverage = (transactions: Transaction[]) => {
+  const weeklyData = getWeeklyData(transactions);
   const total = weeklyData.reduce((sum, item) => sum + item.amount, 0);
 
   return Math.round(total / weeklyData.length);

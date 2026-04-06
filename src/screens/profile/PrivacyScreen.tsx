@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { AnimatedScreen } from '../../components/AnimatedScreen';
+import { useBackToProfileOnHardwareBack } from './useBackToProfileOnHardwareBack';
 import { AppCard } from '../../components/AppCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { ScreenContainer } from '../../components/ScreenContainer';
@@ -18,6 +19,7 @@ import { useUserProfile } from './useUserProfile';
 
 export function PrivacyScreen() {
   const navigation = useNavigation<any>();
+  useBackToProfileOnHardwareBack();
   const { theme } = useTheme();
   const { profile, user } = useUserProfile();
   const [isDeleting, setIsDeleting] = useState(false);

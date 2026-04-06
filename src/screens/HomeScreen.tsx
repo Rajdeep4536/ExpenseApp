@@ -5,16 +5,18 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../theme/ThemeContext';
 import { AnimatedScreen } from '../components/AnimatedScreen';
 import { BalanceCard } from '../components/BalanceCard';
+import { StatCard } from '../components/StatCard';
 import { CategoryCard } from '../components/CategoryCard';
 import { QuickActionButton } from '../components/QuickActionButton';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { SectionHeader } from '../components/SectionHeader';
 import { ExpenseList } from '../components/ExpenseList';
-import { ChartIcon, PlusIcon, WalletIcon } from '../components/icons/AppIcons';
+import { formatCurrency } from '../utils/currency';
 import { retryExpenseStoreSync, selectExpensesReady, useExpenseStore } from '../store/expenseStore';
-import { Expense } from '../types/expense';
+import { Transaction } from '../types/expense';
 import { spacing } from '../theme/theme';
 import { useUserProfile } from './profile/useUserProfile';
+import { PlusIcon, WalletIcon, ChartIcon } from '../components/icons/AppIcons';
 
 type Props = {
   onQuickAction: (screen: 'AddExpense' | 'Budget' | 'Insights') => void;
@@ -85,6 +87,8 @@ export function HomeScreen({ onQuickAction }: Props) {
   const expenseError = useExpenseStore(store => store.error);
   const listLoading = !expensesReady && !expenseError;
   const currentMonthExpenses = useExpenseStore(store => store.currentMonthExpenses);
+  const currentMonthIncome = useExpenseStore(store => store.currentMonthIncome);
+  const currentMonthBalance = useExpenseStore(store => store.currentMonthBalance);
   const monthOverMonthChange = useExpenseStore(store => store.monthOverMonthChange);
   const categoryBreakdown = useExpenseStore(store => store.categoryBreakdown);
   const recentExpenses = useExpenseStore(store => store.recentExpenses);
@@ -121,7 +125,7 @@ export function HomeScreen({ onQuickAction }: Props) {
 
   const topCategories = categoryBreakdown.slice(0, 3);
   const handlePressExpense = useCallback(
-    (expense: Expense) => {
+    (expense: Transaction) => {
       navigation.navigate('EditExpense', {
         expense,
         expenseId: expense.id,
@@ -159,19 +163,39 @@ export function HomeScreen({ onQuickAction }: Props) {
         </View>
 
         <BalanceCard
-          amount={currentMonthExpenses}
+          amount={expensesReady ? currentMonthBalance : 0}
           badgeText={balanceBadgeText}
+          title="Net Balance This Month"
           loadError={Boolean(expenseError)}
           loading={!expensesReady && !expenseError}
         />
 
+        <View style={styles.metricsRow}>
+          <StatCard
+            label="Total Income"
+            tone="success"
+            value={expensesReady ? formatCurrency(currentMonthIncome) : '—'}
+          />
+          <StatCard
+            label="Total Expenses"
+            tone="danger"
+            value={expensesReady ? formatCurrency(currentMonthExpenses) : '—'}
+          />
+        </View>
+
         <View style={styles.section}>
-          <SectionHeader title="Categories" />
-          <View style={styles.categoryRow}>
-            {topCategories.map(category => (
-              <CategoryCard key={category.name} {...category} />
-            ))}
-          </View>
+          <SectionHeader title="Top Categories" />
+          {expensesReady && topCategories.length === 0 ? (
+            <Text style={[styles.emptyHint, { color: theme.colors.textMuted }]}>
+              No spending data yet. Add an expense to see categories.
+            </Text>
+          ) : (
+            <View style={styles.categoryRow}>
+              {topCategories.map(category => (
+                <CategoryCard key={category.name} {...category} />
+              ))}
+            </View>
+          )}
         </View>
 
         <View style={styles.section}>
@@ -284,5 +308,16 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: spacing.sm,
     justifyContent: 'space-between',
+  },
+  metricsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginTop: spacing.lg,
+  },
+  emptyHint: {
+    fontSize: 13,
+    lineHeight: 20,
+    marginTop: spacing.xs,
   },
 });

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { AnimatedScreen } from '../../components/AnimatedScreen';
+import { useBackToProfileOnHardwareBack } from './useBackToProfileOnHardwareBack';
 import { AppCard } from '../../components/AppCard';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { PressableScale } from '../../components/PressableScale';
@@ -23,6 +24,7 @@ const REMINDER_PRESETS: { label: string; hour: number }[] = [
 
 export function NotificationsSettingsScreen() {
   const navigation = useNavigation<any>();
+  useBackToProfileOnHardwareBack();
   const { theme } = useTheme();
   const { error, profile, user } = useUserProfile();
   const [settings, setSettings] = useState<NotificationSettings | null>(null);
