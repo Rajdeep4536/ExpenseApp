@@ -13,8 +13,11 @@ type Props = {
   loading?: boolean;
   /** Load failed — show friendly copy, not empty state */
   loadError?: boolean;
-  onRetryLoad?: () => void;
-};
+  onRetryLoad?: () => void;  /** Selection mode props */
+  selectionMode?: boolean;
+  selectedIds?: string[];
+  onToggleSelection?: (expenseId: string) => void;
+  onEnterSelectionMode?: (expenseId: string) => void;};
 
 function ExpenseListComponent({
   expenses,
@@ -22,26 +25,36 @@ function ExpenseListComponent({
   loading = false,
   loadError = false,
   onRetryLoad,
+  selectionMode = false,
+  selectedIds = [],
+  onToggleSelection,
+  onEnterSelectionMode,
 }: Props) {
   const { theme } = useTheme();
+  const selectedMap = React.useMemo(() => new Set(selectedIds), [selectedIds]);
 
   const keyExtractor = useCallback((item: Transaction) => item.id, []);
 
   const renderItem = useCallback<ListRenderItem<Transaction>>(
     ({ item, index }) => (
       <TransactionItem
+        expenseId={item.id}
         amount={item.type === 'expense' ? -item.amount : item.amount}
         category={item.category}
         Icon={getExpenseIcon(item.category)}
         index={index}
         merchantColor={getExpenseColor(item.category)}
         name={item.note || item.category}
-        onPress={() => onPressExpense(item)}
+        onPressExpense={() => onPressExpense(item)}
+        onToggleSelection={onToggleSelection}
+        onEnterSelectionMode={onEnterSelectionMode}
         paymentMethod={item.paymentMethod}
         time={formatExpenseDateLabel(item.date)}
+        isSelected={selectedMap.has(item.id)}
+        selectionMode={selectionMode}
       />
     ),
-    [onPressExpense],
+    [onPressExpense, onToggleSelection, onEnterSelectionMode, selectedMap, selectionMode],
   );
 
   if (loading) {
@@ -91,6 +104,7 @@ function ExpenseListComponent({
       initialNumToRender={10}
       maxToRenderPerBatch={10}
       updateCellsBatchingPeriod={50}
+      extraData={selectedIds}
     />
   );
 }

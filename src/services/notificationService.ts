@@ -15,6 +15,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import notifee, {
   AndroidImportance,
+  AndroidStyle,
   AuthorizationStatus,
   RepeatFrequency,
   TriggerType,
@@ -235,6 +236,10 @@ export async function displayRemoteNotification(
       android: {
         channelId: CHANNEL_REMOTE,
         pressAction: { id: 'default' },
+        style: {
+          type: AndroidStyle.BIGTEXT,
+          text: body, // Full message in BigText
+        },
       },
       ios: { foregroundPresentationOptions: { banner: true, sound: true, badge: true } },
     });
@@ -467,17 +472,28 @@ async function maybeDailySummaryAlert(
   }
 
   const amountStr = `₹${Math.round(todaySpend).toLocaleString('en-IN')}`;
-  const body = topCategory
+  const shortBody = topCategory
     ? `You spent ${amountStr} today. ${topCategory} is your top category 📊`
     : `You spent ${amountStr} today. Check your dashboard for the full picture 📊`;
+
+  const fullMessage = topCategory
+    ? `You spent ${amountStr} today. ${topCategory} is your top category. Consider reviewing your expenses and setting a budget to stay on track. Keep up the great work tracking your spending! 📊`
+    : `You spent ${amountStr} today. Check your dashboard for the full spending breakdown. Regular expense tracking helps you understand your financial habits and make better decisions. 💰`;
 
   try {
     await ensureChannels();
     await notifee.displayNotification({
       id: `daily-summary-${userId}-${todayKey()}`,
       title: "Today's spending recap 📋",
-      body,
-      android: { channelId: CHANNEL_DAILY, pressAction: { id: 'default' } },
+      body: shortBody,
+      android: {
+        channelId: CHANNEL_DAILY,
+        pressAction: { id: 'default' },
+        style: {
+          type: AndroidStyle.BIGTEXT,
+          text: fullMessage, // Full detailed message
+        },
+      },
       ios: { sound: 'default' },
     });
     await AsyncStorage.setItem(key, '1');
@@ -522,18 +538,30 @@ async function maybeBudgetLocalAlert(
   }
 
   const pctUsed = Math.min(Math.round(pct * 100), 100);
-  const body =
+  const shortBody =
     pct >= 1
       ? "Whoa! You've blown past your budget 😬 — time to pump the brakes."
       : `You've used ${pctUsed}% of your budget ⚠️ — spend wisely for the rest of the month!`;
+
+  const fullMessage =
+    pct >= 1
+      ? `You've exceeded your monthly budget of ₹${budgetLimit.toLocaleString('en-IN')}. Current spending: ₹${currentSpend.toLocaleString('en-IN')}. Consider reviewing your expenses, cutting unnecessary costs, and setting stricter spending limits for next month. 💸`
+      : `You've used ${pctUsed}% of your monthly budget (₹${budgetLimit.toLocaleString('en-IN')}). Current spending: ₹${currentSpend.toLocaleString('en-IN')}. You have ₹${(budgetLimit - currentSpend).toLocaleString('en-IN')} remaining. Stay mindful of your spending to avoid overspending. 🎯`;
 
   try {
     await ensureChannels();
     await notifee.displayNotification({
       id: `budget-${userId}-${todayKey()}`,
       title: 'Budget heads-up ⚠️',
-      body,
-      android: { channelId: CHANNEL_ALERTS, pressAction: { id: 'default' } },
+      body: shortBody,
+      android: {
+        channelId: CHANNEL_ALERTS,
+        pressAction: { id: 'default' },
+        style: {
+          type: AndroidStyle.BIGTEXT,
+          text: fullMessage, // Full detailed budget message
+        },
+      },
       ios: { sound: 'default' },
     });
     await AsyncStorage.setItem(key, '1');
@@ -595,15 +623,24 @@ async function maybeInactivityLocalAlert(
     "2 days, no logs. Your wallet's keeping secrets 🤫 — time to check in!",
     "Quick check-in needed! Your spending is untracked and that's lowkey risky 😅",
   ];
-  const body = inactivityMessages[Math.floor(Date.now() / 86_400_000) % inactivityMessages.length];
+  const shortBody = inactivityMessages[Math.floor(Date.now() / 86_400_000) % inactivityMessages.length];
+
+  const fullMessage = `${shortBody} Regular expense tracking helps you stay aware of your spending patterns, avoid surprises, and make better financial decisions. Take a moment to log your recent expenses and keep your budget on track. 💰`;
 
   try {
     await ensureChannels();
     await notifee.displayNotification({
       id: `inactivity-${userId}-${todayKey()}`,
       title: 'We miss you 👀',
-      body,
-      android: { channelId: CHANNEL_ALERTS, pressAction: { id: 'default' } },
+      body: shortBody,
+      android: {
+        channelId: CHANNEL_ALERTS,
+        pressAction: { id: 'default' },
+        style: {
+          type: AndroidStyle.BIGTEXT,
+          text: fullMessage, // Full detailed inactivity message
+        },
+      },
       ios: { sound: 'default' },
     });
     await AsyncStorage.setItem(key, '1');
@@ -643,13 +680,23 @@ async function maybeSavingTipAlert(
     return;
   }
 
+  const shortBody = pickSavingTip();
+  const fullMessage = `${shortBody} Remember, small changes in spending habits can lead to significant savings over time. Consider setting up automatic savings transfers or finding one area where you can cut back slightly. Every rupee saved brings you closer to your financial goals! 🎯`;
+
   try {
     await ensureChannels();
     await notifee.displayNotification({
       id: `saving-tip-${userId}-${monthKey}`,
       title: 'Saving tip 💡',
-      body: pickSavingTip(),
-      android: { channelId: CHANNEL_ALERTS, pressAction: { id: 'default' } },
+      body: shortBody,
+      android: {
+        channelId: CHANNEL_ALERTS,
+        pressAction: { id: 'default' },
+        style: {
+          type: AndroidStyle.BIGTEXT,
+          text: fullMessage, // Full detailed saving tip
+        },
+      },
       ios: { sound: 'default' },
     });
     await AsyncStorage.setItem(key, '1');

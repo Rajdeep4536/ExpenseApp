@@ -487,3 +487,48 @@ export const removeExpense = async (expenseId: string) => {
     throw error;
   }
 };
+
+export const removeExpensesBulk = async (expenseIds: string[]) => {
+  if (!state.userId) {
+    throw new Error('User is not authenticated');
+  }
+
+  if (expenseIds.length === 0) {
+    return;
+  }
+
+  const previousState = state;
+  const updatedExpenses = expenseIds.reduce(
+    (expenses, id) => removeExpenseById(expenses, id),
+    state.expenses
+  );
+  const updatedRecentExpenses = expenseIds.reduce(
+    (expenses, id) => removeExpenseById(expenses, id),
+    state.recentExpenses
+  );
+
+  const updatedTransactions = updatedExpenses.map(expense => ({
+    ...expense,
+    type: (expense as any).type || 'expense',
+  })) as Transaction[];
+  const updatedRecentTransactions = updatedRecentExpenses.map(expense => ({
+    ...expense,
+    type: (expense as any).type || 'expense',
+  })) as Transaction[];
+
+  setState(currentState => ({
+    ...currentState,
+    ...getDerivedState(updatedTransactions),
+    recentExpenses: updatedRecentTransactions,
+  }));
+
+  try {
+    await Promise.all(
+      expenseIds.map(id => deleteExpense(state.userId!, id))
+    );
+  } catch (error) {
+    state = previousState;
+    emitChange();
+    throw error;
+  }
+};

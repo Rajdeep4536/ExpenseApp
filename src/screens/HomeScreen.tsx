@@ -1,6 +1,6 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { StyleSheet, Text, View } from 'react-native';
+import { LayoutAnimation, Platform, StyleSheet, Text, UIManager, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../theme/ThemeContext';
 import { AnimatedScreen } from '../components/AnimatedScreen';
@@ -11,8 +11,10 @@ import { QuickActionButton } from '../components/QuickActionButton';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { SectionHeader } from '../components/SectionHeader';
 import { ExpenseList } from '../components/ExpenseList';
+import { SelectionBar } from '../components/SelectionBar';
+import { AlertDialog } from '../components/AlertDialog';
 import { formatCurrency } from '../utils/currency';
-import { retryExpenseStoreSync, selectExpensesReady, useExpenseStore } from '../store/expenseStore';
+import { retryExpenseStoreSync, selectExpensesReady, useExpenseStore, removeExpensesBulk } from '../store/expenseStore';
 import { Transaction } from '../types/expense';
 import { spacing } from '../theme/theme';
 import { useUserProfile } from './profile/useUserProfile';
@@ -78,6 +80,10 @@ const pickStableTagline = (period: TimePeriod, seed: string) => {
   return pool[index];
 };
 
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
+
 export function HomeScreen({ onQuickAction }: Props) {
   const navigation = useNavigation<any>();
   const { theme } = useTheme();
@@ -92,6 +98,11 @@ export function HomeScreen({ onQuickAction }: Props) {
   const monthOverMonthChange = useExpenseStore(store => store.monthOverMonthChange);
   const categoryBreakdown = useExpenseStore(store => store.categoryBreakdown);
   const recentExpenses = useExpenseStore(store => store.recentExpenses);
+
+  // Selection mode state
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   const timePeriod = getTimePeriod();
 
@@ -133,6 +144,56 @@ export function HomeScreen({ onQuickAction }: Props) {
     },
     [navigation],
   );
+
+  // Selection mode handlers
+  const handleEnterSelectionMode = useCallback((expenseId: string) => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setSelectionMode(true);
+    setSelectedIds([expenseId]);
+  }, []);
+
+  const handleToggleSelection = useCallback((expenseId: string) => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setSelectedIds(prev => {
+      if (prev.includes(expenseId)) {
+        const newSelected = prev.filter(id => id !== expenseId);
+        if (newSelected.length === 0) {
+          setSelectionMode(false);
+        }
+        return newSelected;
+      } else {
+        return [...prev, expenseId];
+      }
+    });
+  }, []);
+
+  const handleCancelSelection = useCallback(() => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setSelectionMode(false);
+    setSelectedIds([]);
+  }, []);
+
+  const handleDeleteSelected = useCallback(() => {
+    if (selectedIds.length > 0) {
+      setShowDeleteDialog(true);
+    }
+  }, [selectedIds]);
+
+  const handleConfirmDelete = useCallback(async () => {
+    try {
+      await removeExpensesBulk(selectedIds);
+      setShowDeleteDialog(false);
+      setSelectionMode(false);
+      setSelectedIds([]);
+    } catch (error) {
+      // Error handling is done in the store
+      console.warn('Failed to delete expenses:', error);
+    }
+  }, [selectedIds]);
+
+  const handleCancelDelete = useCallback(() => {
+    setShowDeleteDialog(false);
+  }, []);
 
   return (
     <ScreenContainer>
@@ -222,14 +283,36 @@ export function HomeScreen({ onQuickAction }: Props) {
 
         <View style={styles.section}>
           <SectionHeader title="Recent Transactions" />
+          {selectionMode ? (
+            <SelectionBar
+              visible={selectionMode}
+              selectedCount={selectedIds.length}
+              onDelete={handleDeleteSelected}
+              onCancel={handleCancelSelection}
+            />
+          ) : null}
           <ExpenseList
             expenses={recentExpenses}
             loadError={Boolean(expenseError)}
             loading={listLoading}
             onPressExpense={handlePressExpense}
             onRetryLoad={user?.uid ? () => retryExpenseStoreSync(user.uid) : undefined}
+            selectionMode={selectionMode}
+            selectedIds={selectedIds}
+            onToggleSelection={handleToggleSelection}
+            onEnterSelectionMode={handleEnterSelectionMode}
           />
         </View>
+
+        <AlertDialog
+          visible={showDeleteDialog}
+          title="Delete Transactions"
+          message={`Are you sure you want to delete ${selectedIds.length} selected transaction${selectedIds.length === 1 ? '' : 's'}? This action cannot be undone.`}
+          confirmText="Delete"
+          cancelText="Cancel"
+          onConfirm={handleConfirmDelete}
+          onCancel={handleCancelDelete}
+        />
       </AnimatedScreen>
     </ScreenContainer>
   );
