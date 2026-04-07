@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
 import {
-  addExpense,
   deleteExpense,
   subscribeToUserExpenses,
   updateExpense,
@@ -21,6 +20,8 @@ import {
 } from '../utils/expenseAnalytics';
 import { parseExpenseDate } from '../utils/expenseDisplay';
 import { logAndNormalizeExpenseLoadError } from '../utils/expenseFirestoreErrors';
+import { markTransactionLogged } from '../services/profileService';
+import { syncGoalsProgress } from '../services/goalService';
 
 type ExpenseStoreState = {
   userId: string | null;
@@ -127,7 +128,7 @@ const getDerivedState = (transactions: Transaction[]) => {
     };
   } catch (e) {
     if (__DEV__) {
-      console.warn('[SpendWise][expenseStore] getDerivedState failed', e);
+      console.warn('[HisabWise][expenseStore] getDerivedState failed', e);
     }
     return emptyDerived();
   }
@@ -164,7 +165,7 @@ const applyExpenseCollection = (expenses: Expense[]) => {
     sorted = sortExpensesByDate(transactions);
   } catch (e) {
     if (__DEV__) {
-      console.warn('[SpendWise][expenseStore] applyExpenseCollection sort failed', e);
+      console.warn('[HisabWise][expenseStore] applyExpenseCollection sort failed', e);
     }
     sorted = [];
   }
@@ -264,7 +265,7 @@ export const initializeExpenseStore = async (userId: string) => {
     };
     emitChange();
     if (__DEV__) {
-      console.log('[SpendWise][Expenses] Store reset; waiting for Firestore — userId=', userId);
+      console.log('[HisabWise][Expenses] Store reset; waiting for Firestore — userId=', userId);
     }
   }
 
@@ -278,7 +279,7 @@ export const initializeExpenseStore = async (userId: string) => {
       expenses => {
         if (__DEV__) {
           console.log(
-            '[SpendWise][Expenses] Snapshot applied — userId=',
+            '[HisabWise][Expenses] Snapshot applied — userId=',
             userId,
             'count=',
             expenses.length,
@@ -330,7 +331,7 @@ export const resetExpenseStore = () => {
   state = INITIAL_STATE;
   emitChange();
   if (__DEV__) {
-    console.log('[SpendWise][Expenses] Local store cleared (logout)');
+    console.log('[HisabWise][Expenses] Local store cleared (logout)');
   }
 };
 
@@ -372,6 +373,11 @@ export const createTransaction = async (input: TransactionInput) => {
 
   try {
     const savedTransaction = await addTransaction(userId, input);
+    markTransactionLogged(userId, savedTransaction.date).catch(error => {
+      if (__DEV__) {
+        console.warn('[HisabWise][engagement] failed to update streak', error);
+      }
+    });
     const reconciledTransactions = replaceExpense(getExpenseStoreSnapshot().expenses, {
       ...savedTransaction,
       createdAt: optimisticTransaction.createdAt,
@@ -386,6 +392,7 @@ export const createTransaction = async (input: TransactionInput) => {
       ...getDerivedState(reconciledTransactions),
       recentExpenses: sortExpensesByDate(reconciledRecent).slice(0, RECENT_EXPENSES_WINDOW),
     }));
+    syncGoalsProgress(userId, reconciledTransactions).catch(() => {});
 
     return savedTransaction;
   } catch (error) {
@@ -448,6 +455,7 @@ export const editExpense = async (expenseId: string, updates: ExpenseUpdateInput
 
   try {
     await updateExpense(state.userId, expenseId, updates);
+    syncGoalsProgress(state.userId, updatedTransactions).catch(() => {});
   } catch (error) {
     state = previousState;
     emitChange();
@@ -481,6 +489,7 @@ export const removeExpense = async (expenseId: string) => {
 
   try {
     await deleteExpense(state.userId, expenseId);
+    syncGoalsProgress(state.userId, updatedTransactions).catch(() => {});
   } catch (error) {
     state = previousState;
     emitChange();
@@ -523,9 +532,11 @@ export const removeExpensesBulk = async (expenseIds: string[]) => {
   }));
 
   try {
-    await Promise.all(
-      expenseIds.map(id => deleteExpense(state.userId!, id))
-    );
+    // Delete sequentially to avoid overwhelming Firestore with concurrent ownership checks
+    for (const id of expenseIds) {
+      await deleteExpense(state.userId!, id);
+    }
+    syncGoalsProgress(state.userId, updatedTransactions).catch(() => {});
   } catch (error) {
     state = previousState;
     emitChange();

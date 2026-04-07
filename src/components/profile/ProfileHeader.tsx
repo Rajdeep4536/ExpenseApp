@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../theme/ThemeContext';
 import { radius, spacing } from '../../theme/theme';
@@ -14,12 +14,17 @@ type Props = {
 export function ProfileHeader({ avatarUrl, caption, email, name }: Props) {
   const { theme } = useTheme();
   const initials = getProfileInitials(name, email);
+  const [imageError, setImageError] = useState(false);
 
   return (
     <View style={styles.container}>
       <View style={[styles.avatar, { backgroundColor: theme.colors.surfaceAlt, borderColor: theme.colors.border }]}>
-        {avatarUrl ? (
-          <Image source={{ uri: avatarUrl }} style={styles.avatarImage} />
+        {avatarUrl && !imageError ? (
+          <Image
+            source={{ uri: avatarUrl }}
+            style={styles.avatarImage}
+            onError={() => setImageError(true)}
+          />
         ) : (
           <Text style={[styles.avatarLabel, { color: theme.colors.text }]}>{initials}</Text>
         )}

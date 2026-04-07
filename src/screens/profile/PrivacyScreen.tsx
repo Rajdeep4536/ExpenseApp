@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { AnimatedScreen } from '../../components/AnimatedScreen';
 import { useBackToProfileOnHardwareBack } from './useBackToProfileOnHardwareBack';
 import { AppCard } from '../../components/AppCard';
-import { PrimaryButton } from '../../components/PrimaryButton';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { PressableScale } from '../../components/PressableScale';
 import { ChevronLeftIcon, LockIcon, TrashIcon } from '../../components/icons/AppIcons';
 import { SettingsItem } from '../../components/profile/SettingsItem';
+import { AlertDialog } from '../../components/AlertDialog';
 import {
   deleteCurrentUserAccount,
   sendPasswordResetForCurrentUser,
@@ -16,27 +16,33 @@ import {
 import { useTheme } from '../../theme/ThemeContext';
 import { radius, spacing } from '../../theme/theme';
 import { useUserProfile } from './useUserProfile';
+import { useFeedback } from '../../feedback/FeedbackProvider';
+import { useNetworkGuard } from '../../hooks/useNetworkGuard';
 
 export function PrivacyScreen() {
   const navigation = useNavigation<any>();
   useBackToProfileOnHardwareBack();
   const { theme } = useTheme();
+  const { showError, showSuccess, showInfo } = useFeedback();
+  const { requireNetwork } = useNetworkGuard();
   const { profile, user } = useUserProfile();
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSendingReset, setIsSendingReset] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   const handleChangePassword = async () => {
+    if (!requireNetwork()) return;
     if (!profile?.email) {
-      Alert.alert('Email unavailable', 'Please add an email address to this account first.');
+      showInfo('Please add an email address to this account first.');
       return;
     }
 
     try {
       setIsSendingReset(true);
       await sendPasswordResetForCurrentUser(profile.email);
-      Alert.alert('Reset email sent', 'Check your inbox for a secure password reset link.');
+      showSuccess('Reset email sent. Check your inbox.');
     } catch {
-      Alert.alert('Unable to send reset email', 'Please try again in a moment.');
+      showError('Unable to send reset email. Please try again.');
     } finally {
       setIsSendingReset(false);
     }
@@ -46,32 +52,27 @@ export function PrivacyScreen() {
     if (!user) {
       return;
     }
+    setShowDeleteDialog(true);
+  };
 
-    Alert.alert(
-      'Delete account',
-      'This permanently removes your SpendWise account. You may need to log in again if your session is old.',
-      [
-        { style: 'cancel', text: 'Cancel' },
-        {
-          style: 'destructive',
-          text: 'Delete',
-          onPress: async () => {
-            try {
-              setIsDeleting(true);
-              await deleteCurrentUserAccount(user);
-            } catch (error: any) {
-              const message =
-                error?.code === 'auth/requires-recent-login'
-                  ? 'Please log in again before deleting your account.'
-                  : 'Your account could not be deleted right now.';
-              Alert.alert('Delete failed', message);
-            } finally {
-              setIsDeleting(false);
-            }
-          },
-        },
-      ],
-    );
+  const handleDeleteAccount = async () => {
+    if (!user) {
+      return;
+    }
+    if (!requireNetwork()) return;
+    try {
+      setIsDeleting(true);
+      await deleteCurrentUserAccount(user);
+      setShowDeleteDialog(false);
+    } catch (error: any) {
+      const message =
+        error?.code === 'auth/requires-recent-login'
+          ? 'Please log in again before deleting your account.'
+          : 'Your account could not be deleted right now.';
+      showError(message);
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   return (
@@ -103,17 +104,22 @@ export function PrivacyScreen() {
           onPress={handleChangePassword}
         />
         <SettingsItem
-          description={isDeleting ? 'Deleting your account...' : 'Remove your SpendWise account permanently'}
+          description={isDeleting ? 'Deleting your account...' : 'Remove your HisabWise account permanently'}
+          disabled={isDeleting}
           Icon={TrashIcon}
           label="Delete account"
           onPress={confirmDeleteAccount}
           tone="danger"
         />
-
-        <PrimaryButton
-          disabled={isDeleting}
-          label={isDeleting ? 'Deleting account...' : 'Delete Account'}
-          onPress={confirmDeleteAccount}
+        <AlertDialog
+          visible={showDeleteDialog}
+          title="Delete account"
+          message="This permanently removes your HisabWise account. You may need to log in again if your session is old."
+          confirmText={isDeleting ? 'Deleting...' : 'Delete'}
+          cancelText="Cancel"
+          destructive
+          onConfirm={handleDeleteAccount}
+          onCancel={() => !isDeleting && setShowDeleteDialog(false)}
         />
       </AnimatedScreen>
     </ScreenContainer>

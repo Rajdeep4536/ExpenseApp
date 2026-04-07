@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Alert,
   Pressable,
   StyleSheet,
   Text,
@@ -15,25 +14,30 @@ import { ExpenseDatePicker } from '../components/ExpenseDatePicker';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { SectionHeader } from '../components/SectionHeader';
+import { AlertDialog } from '../components/AlertDialog';
 import { CheckIcon, CloseIcon, PenIcon, TrashIcon } from '../components/icons/AppIcons';
 import { editExpense, removeExpense, useExpenseStore } from '../store/expenseStore';
 import { useTheme } from '../theme/ThemeContext';
 import { radius, spacing } from '../theme/theme';
-import { expenseCategories, incomeCategories } from '../data/mockData';
 import { Transaction } from '../types/expense';
 import { getTodayExpenseDate, MAX_SINGLE_EXPENSE_INR } from '../utils/expenseDisplay';
+import { useFeedback } from '../feedback/FeedbackProvider';
+import { useUserCategories } from '../hooks/useUserCategories';
+import { mergeCategories } from '../utils/categoryCatalog';
+import { useNetworkGuard } from '../hooks/useNetworkGuard';
 
 type EditExpenseRouteParams = {
   expenseId: string;
   expense: Transaction;
 };
 
-const ALL_CATEGORIES = [...expenseCategories, ...incomeCategories];
-
 export function EditExpenseScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { theme } = useTheme();
+  const { showError, showInfo, showSuccess } = useFeedback();
+  const { requireNetwork } = useNetworkGuard();
+  const { byType } = useUserCategories();
 
   // route.params is always current on every render when navigating with a Tab.Navigator.
   // Using it directly (not liveExpense from store) avoids stale closures in useExpenseStore
@@ -46,7 +50,10 @@ export function EditExpenseScreen() {
 
   // Derived from routeExpense so they're always in sync with the current navigation
   const transactionType = routeExpense?.type ?? 'expense';
-  const categories = transactionType === 'income' ? incomeCategories : expenseCategories;
+  const categories = useMemo(
+    () => mergeCategories(transactionType, transactionType === 'income' ? byType.income : byType.expense),
+    [byType.expense, byType.income, transactionType],
+  );
   const typeLabel = transactionType === 'income' ? 'Income' : 'Expense';
 
   const [amount, setAmount] = useState('');
@@ -56,6 +63,7 @@ export function EditExpenseScreen() {
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   // Repopulate the form whenever we navigate to a different expense (expenseId changes).
   // Keying on expenseId (not expense?.id from a store lookup) ensures the effect re-runs
@@ -66,9 +74,8 @@ export function EditExpenseScreen() {
     if (!routeExpense) {
       // Only show "not found" after the store has finished loading
       if (!isStoreInitialized) return;
-      Alert.alert('Transaction not found', 'This transaction is no longer available.', [
-        { text: 'OK', onPress: () => navigation.navigate('Home') },
-      ]);
+      showInfo('This transaction is no longer available.');
+      navigation.navigate('Home');
       return;
     }
 
@@ -78,13 +85,12 @@ export function EditExpenseScreen() {
 
     // Look up the category ID from the type-specific list first, then fall back to all
     const type = routeExpense.type ?? 'expense';
-    const catList = type === 'income' ? incomeCategories : expenseCategories;
+    const catList = mergeCategories(type, type === 'income' ? byType.income : byType.expense);
     const matchedId =
       catList.find(c => c.name === routeExpense.category)?.id ??
-      ALL_CATEGORIES.find(c => c.name === routeExpense.category)?.id ??
       'other';
     setSelectedCategory(matchedId);
-  }, [expenseId, isStoreInitialized]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [byType.expense, byType.income, expenseId, isStoreInitialized, navigation, routeExpense, showInfo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const amountError = useMemo(() => {
     const n = Number(amount);
@@ -104,6 +110,7 @@ export function EditExpenseScreen() {
 
   const handleSave = async () => {
     if (!isReady || !expenseId) return;
+    if (!requireNetwork()) return;
 
     const categoryName =
       categories.find(c => c.id === selectedCategory)?.name ?? 'Other';
@@ -118,15 +125,13 @@ export function EditExpenseScreen() {
         paymentMethod: routeExpense?.paymentMethod ?? 'UPI',
       });
       setSaved(true);
+      showSuccess('Transaction updated.');
       setTimeout(() => {
         setSaved(false);
         navigation.goBack();
       }, 600);
     } catch {
-      Alert.alert(
-        'Unable to save',
-        'Your changes could not be saved. Please try again.',
-      );
+      showError('Unable to save changes. Please try again.');
     } finally {
       setIsSaving(false);
     }
@@ -134,27 +139,22 @@ export function EditExpenseScreen() {
 
   const confirmDelete = () => {
     if (!expenseId) return;
-    Alert.alert('Delete transaction', 'This transaction will be removed permanently.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            setIsDeleting(true);
-            await removeExpense(expenseId);
-            navigation.navigate('Home');
-          } catch {
-            Alert.alert(
-              'Unable to delete',
-              'Your transaction could not be deleted. Please try again.',
-            );
-          } finally {
-            setIsDeleting(false);
-          }
-        },
-      },
-    ]);
+    setShowDeleteDialog(true);
+  };
+
+  const handleDelete = async () => {
+    if (!requireNetwork()) return;
+    try {
+      setIsDeleting(true);
+      await removeExpense(expenseId);
+      setShowDeleteDialog(false);
+      showSuccess('Transaction deleted.');
+      navigation.navigate('Home');
+    } catch {
+      showError('Unable to delete transaction. Please try again.');
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   return (
@@ -273,6 +273,16 @@ export function EditExpenseScreen() {
             </Text>
           </Pressable>
         </View>
+        <AlertDialog
+          visible={showDeleteDialog}
+          title="Delete transaction"
+          message="This transaction will be removed permanently."
+          confirmText={isDeleting ? 'Deleting...' : 'Delete'}
+          cancelText="Cancel"
+          destructive
+          onConfirm={handleDelete}
+          onCancel={() => !isDeleting && setShowDeleteDialog(false)}
+        />
       </AnimatedScreen>
     </ScreenContainer>
   );

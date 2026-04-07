@@ -21,6 +21,8 @@ const hiddenRoutes = new Set([
   'ProfilePrivacy',
   'ProfileExport',
   'ProfileHelp',
+  'ProfileMonthlyStory',
+  'ProfileReferrals',
 ]);
 
 function TabItem({

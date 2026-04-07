@@ -1,8 +1,8 @@
-# SpendWise - Premium Fintech UI Transformation
+# HisabWise - Premium Fintech UI Transformation
 
 ## 🎯 Project Overview
 
-SpendWise has been transformed into a production-ready, premium expense tracker application with fintech-level UI/UX design. The app features a complete authentication flow, onboarding experience, and enhanced screens with modern design patterns.
+HisabWise has been transformed into a production-ready, premium expense tracker application with fintech-level UI/UX design. The app features a complete authentication flow, onboarding experience, and enhanced screens with modern design patterns.
 
 ---
 
@@ -389,7 +389,7 @@ The app will display:
 
 ## ✨ Conclusion
 
-SpendWise has been successfully transformed into a premium, production-ready expense tracking application. The app features:
+HisabWise has been successfully transformed into a premium, production-ready expense tracking application. The app features:
 
 - ✅ Complete authentication flow
 - ✅ Smooth onboarding experience

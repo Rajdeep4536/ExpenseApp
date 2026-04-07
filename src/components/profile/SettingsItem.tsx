@@ -14,6 +14,7 @@ type Props = {
   label: string;
   onPress: () => void;
   tone?: 'default' | 'danger';
+  disabled?: boolean;
 };
 
 export function SettingsItem({
@@ -22,13 +23,14 @@ export function SettingsItem({
   label,
   onPress,
   tone = 'default',
+  disabled = false,
 }: Props) {
   const { theme } = useTheme();
   const accentColor = tone === 'danger' ? theme.colors.danger : theme.colors.primary;
   const surfaceColor = tone === 'danger' ? theme.colors.dangerLight : theme.colors.surfaceAlt;
 
   return (
-    <PressableScale onPress={onPress} style={styles.wrapper}>
+    <PressableScale disabled={disabled} onPress={onPress} style={styles.wrapper}>
       <AppCard style={styles.card}>
         <View style={[styles.iconWrap, { backgroundColor: surfaceColor, borderColor: theme.colors.border }]}>
           <Icon color={accentColor} size={18} />

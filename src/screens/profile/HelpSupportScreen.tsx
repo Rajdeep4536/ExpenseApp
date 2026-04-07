@@ -16,11 +16,16 @@ import { useBackToProfileOnHardwareBack } from './useBackToProfileOnHardwareBack
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { PressableScale } from '../../components/PressableScale';
 import {
+  AlertCircleIcon,
+  BriefcaseIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  DollarIcon,
   HelpCircleIcon,
+  LockIcon,
   MailIcon,
   ShieldIcon,
+  TrashIcon,
 } from '../../components/icons/AppIcons';
 import { useTheme } from '../../theme/ThemeContext';
 import { radius, spacing } from '../../theme/theme';
@@ -35,51 +40,51 @@ const PRIVACY_POLICY_URL = 'https://sites.google.com/view/hisabwise/home';
 type FaqItem = {
   question: string;
   answer: string;
-  emoji: string;
+  Icon: React.ComponentType<{ size?: number; color?: string }>;
 };
 
 const FAQ_DATA: FaqItem[] = [
   {
-    emoji: '🔒',
+    Icon: LockIcon,
     question: 'Where is my data stored?',
     answer:
       "Your data lives securely on Google Firebase — one of the most trusted cloud platforms on the planet. Everything is encrypted in transit and at rest. Relax, we're not running away with your receipts 😄",
   },
   {
-    emoji: '📦',
+    Icon: BriefcaseIcon,
     question: 'Will my data be lost if I uninstall the app?',
     answer:
       "Nope! Your data is in the cloud, not on your device. Uninstall, reinstall, switch phones — just log back in with the same account and everything will be right where you left it. No stress.",
   },
   {
-    emoji: '🧮',
-    question: 'How does SpendWise calculate my spending?',
+    Icon: DollarIcon,
+    question: 'How does HisabWise calculate my spending?',
     answer:
-      "Every transaction you add is tagged as either an Expense or Income. SpendWise totals all expenses for the current month to show your spend, and subtracts that from your income for your net balance. No magic — just honest math.",
+      "Every transaction you add is tagged as either an Expense or Income. HisabWise totals all expenses for the current month to show your spend, and subtracts that from your income for your net balance. No magic — just honest math.",
   },
   {
-    emoji: '📡',
+    Icon: AlertCircleIcon,
     question: 'Why is my data not showing sometimes?',
     answer:
-      "SpendWise syncs live from the cloud. If numbers seem off right after opening, the sync is still catching up — usually a second or two. Weak internet can slow things down, but nothing gets lost.",
+      "HisabWise syncs live from the cloud. If numbers seem off right after opening, the sync is still catching up — usually a second or two. Weak internet can slow things down, but nothing gets lost.",
   },
   {
-    emoji: '🗑️',
+    Icon: TrashIcon,
     question: 'Can I delete my data?',
     answer:
       "Absolutely — your data, your call. Delete individual transactions by tapping on them and pressing Delete. To remove everything, go to Profile → Privacy → Delete Account. That permanently removes your account and all associated data.",
   },
   {
-    emoji: '💸',
-    question: 'Is SpendWise free?',
+    Icon: DollarIcon,
+    question: 'Is HisabWise free?',
     answer:
       "Yes, completely free — no hidden fees, no premium paywall, no ads. We built this because budgeting tools shouldn't cost money. Use it as much as you like.",
   },
   {
-    emoji: '🤝',
+    Icon: ShieldIcon,
     question: 'Why should I trust this app?',
     answer:
-      "Fair question. SpendWise never sells your data, never shares it with third parties, and never uses it for ads. Your financial data is yours alone. We use Firebase's industry-standard security so even we can't see your individual entries.",
+      "Fair question. HisabWise never sells your data, never shares it with third parties, and never uses it for ads. Your financial data is yours alone. We use Firebase's industry-standard security so even we can't see your individual entries.",
   },
 ];
 
@@ -124,6 +129,8 @@ function AccordionItem({ index, isExpanded, item, onToggle }: AccordionItemProps
     outputRange: ['0deg', '90deg'],
   });
 
+  const BadgeIcon = item.Icon;
+
   return (
     <Pressable
       onPress={handleToggle}
@@ -149,14 +156,17 @@ function AccordionItem({ index, isExpanded, item, onToggle }: AccordionItemProps
       <View style={styles.faqHeader}>
         <View
           style={[
-            styles.emojiBadge,
+            styles.iconBadge,
             {
               backgroundColor: isExpanded
                 ? theme.colors.primaryLight
                 : theme.colors.surfaceAlt,
             },
           ]}>
-          <Text style={styles.emojiText}>{item.emoji}</Text>
+          <BadgeIcon
+            color={isExpanded ? theme.colors.primary : theme.colors.textMuted}
+            size={18}
+          />
         </View>
 
         <Text
@@ -211,7 +221,7 @@ export function HelpSupportScreen() {
 
   const openEmail = useCallback(() => {
     Linking.openURL(
-      `mailto:${SUPPORT_EMAIL}?subject=SpendWise%20Support%20Request`,
+      `mailto:${SUPPORT_EMAIL}?subject=HisabWise%20Support%20Request`,
     ).catch(() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`));
   }, []);
 
@@ -263,7 +273,7 @@ export function HelpSupportScreen() {
               Got questions? We got answers ✌️
             </Text>
             <Text style={styles.heroSubtitle}>
-              Everything you need to know about SpendWise — straight up, no jargon.
+              Everything you need to know about HisabWise — straight up, no jargon.
             </Text>
           </View>
         </View>
@@ -369,7 +379,7 @@ export function HelpSupportScreen() {
 
         {/* ── Footer ───────────────────────────────────────────────────── */}
         <Text style={[styles.footer, { color: theme.colors.textMuted }]}>
-          SpendWise — built with ❤️ to help you spend smarter.
+          HisabWise — built with ❤️ to help you spend smarter.
         </Text>
 
       </AnimatedScreen>
@@ -505,15 +515,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.md,
   },
-  emojiBadge: {
+  iconBadge: {
     alignItems: 'center',
     borderRadius: radius.sm,
     height: 36,
     justifyContent: 'center',
     width: 36,
-  },
-  emojiText: {
-    fontSize: 18,
   },
   faqQuestion: {
     flex: 1,

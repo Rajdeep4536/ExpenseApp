@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { AnimatedScreen } from '../../components/AnimatedScreen';
 import { useBackToProfileOnHardwareBack } from './useBackToProfileOnHardwareBack';
@@ -14,6 +14,7 @@ import { useTheme } from '../../theme/ThemeContext';
 import { NotificationSettings } from '../../types/profile';
 import { radius, spacing } from '../../theme/theme';
 import { useUserProfile } from './useUserProfile';
+import { useFeedback } from '../../feedback/FeedbackProvider';
 
 const REMINDER_PRESETS: { label: string; hour: number }[] = [
   { label: '6 PM', hour: 18 },
@@ -26,6 +27,7 @@ export function NotificationsSettingsScreen() {
   const navigation = useNavigation<any>();
   useBackToProfileOnHardwareBack();
   const { theme } = useTheme();
+  const { showError, showInfo } = useFeedback();
   const { error, profile, user } = useUserProfile();
   const [settings, setSettings] = useState<NotificationSettings | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -47,7 +49,7 @@ export function NotificationsSettingsScreen() {
       await updateNotificationSettings(user.uid, next);
     } catch {
       setSettings(previous ?? next);
-      Alert.alert('Unable to update settings', 'Please try again in a moment.');
+      showError('Unable to update settings. Please try again.');
     } finally {
       setIsSaving(false);
     }
@@ -61,10 +63,7 @@ export function NotificationsSettingsScreen() {
     if (key === 'pushEnabled' && value) {
       const allowed = await requestNotificationPermission();
       if (!allowed) {
-        Alert.alert(
-          'Permission needed',
-          'Turn on notifications for SpendWise in your device settings to get reminders and alerts.',
-        );
+        showInfo('Enable notifications in device settings to receive reminders and alerts.');
       }
     }
 

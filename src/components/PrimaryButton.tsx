@@ -10,6 +10,7 @@ type Props = {
   label: string;
   onPress: () => void;
   success?: boolean;
+  labelColor?: string;
 };
 
 export function PrimaryButton({
@@ -18,6 +19,7 @@ export function PrimaryButton({
   label,
   onPress,
   success,
+  labelColor,
 }: Props) {
   const {theme} = useTheme();
 
@@ -39,7 +41,7 @@ export function PrimaryButton({
         <Text
           style={[
             styles.label,
-            {color: disabled ? theme.colors.textMuted : theme.colors.surface},
+            {color: disabled ? theme.colors.textMuted : labelColor ?? theme.colors.surface},
           ]}>
           {label}
         </Text>

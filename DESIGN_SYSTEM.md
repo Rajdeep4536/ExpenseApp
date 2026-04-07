@@ -1,4 +1,4 @@
-# SpendWise - UI/UX Design Guide
+# HisabWise - UI/UX Design Guide
 
 ## 🎨 Visual Design System
 

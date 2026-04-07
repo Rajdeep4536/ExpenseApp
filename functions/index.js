@@ -1,5 +1,5 @@
 /**
- * Sample Cloud Functions for SpendWise FCM (deploy separately).
+ * Sample Cloud Functions for HisabWise FCM (deploy separately).
  *
  * Prerequisites:
  * - Blaze plan for scheduled functions (or use emulator locally).

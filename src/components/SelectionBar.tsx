@@ -59,7 +59,7 @@ export function SelectionBar({ visible, selectedCount, onDelete, onCancel }: Sel
           onPress={onDelete}
           style={({ pressed }) => [
             styles.iconButton,
-            pressed && selectedCount > 0 && { backgroundColor: 'rgba(209, 4, 36, 0.12)' },
+            pressed && selectedCount > 0 && { backgroundColor: `${theme.colors.danger}1F` },
           ]}
           disabled={selectedCount === 0}
           hitSlop={10}

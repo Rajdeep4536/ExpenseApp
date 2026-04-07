@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
 import { AnimatedScreen } from '../components/AnimatedScreen';
 import { AppCard } from '../components/AppCard';
@@ -7,17 +7,22 @@ import { PrimaryButton } from '../components/PrimaryButton';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { SectionHeader } from '../components/SectionHeader';
 import { TrendingUpIcon, AlertCircleIcon, CheckIcon, WalletIcon } from '../components/icons/AppIcons';
-import { updateMonthlyBudgetLimit } from '../services/profileService';
+import { updateCategoryBudgetLimit, updateMonthlyBudgetLimit } from '../services/profileService';
 import { retryExpenseStoreSync, selectExpensesReady, useExpenseStore } from '../store/expenseStore';
 import { EXPENSE_LOAD_FAILED_MESSAGE } from '../utils/expenseFirestoreErrors';
 import { formatCurrency } from '../utils/currency';
 import { spacing, radius } from '../theme/theme';
 import { useUserProfile } from './profile/useUserProfile';
+import { expenseCategories } from '../data/mockData';
+import { useFeedback } from '../feedback/FeedbackProvider';
+import { useNetworkGuard } from '../hooks/useNetworkGuard';
 
 const DEFAULT_LIMIT = 50_000;
 
 export function BudgetScreen() {
   const { theme } = useTheme();
+  const { showError, showSuccess } = useFeedback();
+  const { requireNetwork } = useNetworkGuard();
   const { profile, user } = useUserProfile();
   const expensesReady = useExpenseStore(selectExpensesReady);
   const expenseLoadError = useExpenseStore(store => store.error);
@@ -28,10 +33,23 @@ export function BudgetScreen() {
   const savedLimit = profile?.monthlyBudgetLimit ?? DEFAULT_LIMIT;
   const [budgetDraft, setBudgetDraft] = useState(String(savedLimit));
   const [isSavingBudget, setIsSavingBudget] = useState(false);
+  const [categoryDrafts, setCategoryDrafts] = useState<Record<string, string>>({});
+  const [savingCategory, setSavingCategory] = useState<string | null>(null);
 
   useEffect(() => {
     setBudgetDraft(String(savedLimit));
   }, [savedLimit]);
+
+  useEffect(() => {
+    const next: Record<string, string> = {};
+    const source = profile?.categoryBudgets ?? {};
+    Object.entries(source).forEach(([name, value]) => {
+      if (typeof value === 'number' && Number.isFinite(value) && value >= 0) {
+        next[name] = String(Math.round(value));
+      }
+    });
+    setCategoryDrafts(next);
+  }, [profile?.categoryBudgets]);
 
   const monthlyLimit = useMemo(() => {
     const digits = budgetDraft.replace(/\D/g, '');
@@ -56,6 +74,21 @@ export function BudgetScreen() {
   );
 
   const topSpendingCategory = useMemo(() => categoryBreakdown[0] ?? null, [categoryBreakdown]);
+
+  const budgetCategoryNames = useMemo(() => {
+    const names = new Set<string>();
+    categoryBreakdown.forEach(row => names.add(row.name));
+    Object.keys(profile?.categoryBudgets ?? {}).forEach(name => names.add(name));
+    expenseCategories.forEach(c => names.add(c.name));
+    return Array.from(names).sort((a, b) => {
+      const aSpent = categoryBreakdown.find(x => x.name === a)?.amount ?? 0;
+      const bSpent = categoryBreakdown.find(x => x.name === b)?.amount ?? 0;
+      if (bSpent !== aSpent) {
+        return bSpent - aSpent;
+      }
+      return a.localeCompare(b);
+    });
+  }, [categoryBreakdown, profile?.categoryBudgets]);
 
   const parsedDraftLimit = useMemo(() => {
     const digits = budgetDraft.replace(/\D/g, '');
@@ -126,29 +159,55 @@ export function BudgetScreen() {
     if (!user?.uid) {
       return;
     }
+    if (!requireNetwork()) return;
 
     const digits = budgetDraft.replace(/\D/g, '');
     const value = digits ? Number(digits) : 0;
 
     if (!Number.isFinite(value) || value < 1_000) {
-      Alert.alert('Check amount', 'Budget should be at least ₹1,000.');
+      showError('Budget should be at least Rs.1,000.');
       return;
     }
     if (value > 10_000_000) {
-      Alert.alert('Check amount', 'Please enter a smaller monthly budget.');
+      showError('Please enter a smaller monthly budget.');
       return;
     }
 
     try {
       setIsSavingBudget(true);
       await updateMonthlyBudgetLimit(user.uid, value);
-      Alert.alert('Saved successfully', 'Your monthly budget is updated.');
+      showSuccess('Monthly budget updated.');
     } catch {
-      Alert.alert('Unable to save', 'Please try again in a moment.');
+      showError('Unable to save right now. Please try again.');
     } finally {
       setIsSavingBudget(false);
     }
-  }, [budgetDraft, user?.uid]);
+  }, [budgetDraft, requireNetwork, showError, showSuccess, user?.uid]);
+
+  const handleSaveCategoryBudget = useCallback(async (category: string) => {
+    if (!user?.uid) {
+      return;
+    }
+    if (!requireNetwork()) return;
+    const raw = categoryDrafts[category] ?? '';
+    const digits = raw.replace(/\D/g, '');
+    const value = digits ? Number(digits) : 0;
+
+    if (!Number.isFinite(value) || value < 0 || value > 10_000_000) {
+      showError('Category budget must be between Rs.0 and Rs.1,00,00,000.');
+      return;
+    }
+
+    try {
+      setSavingCategory(category);
+      await updateCategoryBudgetLimit(user.uid, category, value);
+      showSuccess(`${category} budget updated.`);
+    } catch {
+      showError('Unable to save right now. Please try again.');
+    } finally {
+      setSavingCategory(null);
+    }
+  }, [categoryDrafts, requireNetwork, showError, showSuccess, user?.uid]);
 
   const StatusIcon = budgetStatus.icon;
 
@@ -250,7 +309,7 @@ export function BudgetScreen() {
         <AppCard style={styles.editCard}>
           <Text style={[styles.editTitle, { color: theme.colors.text }]}>Monthly limit (₹)</Text>
           <Text style={[styles.editHint, { color: theme.colors.textMuted }]}>
-            Saved with your profile so it is there when you open SpendWise again.
+            Saved with your profile so it is there when you open HisabWise again.
           </Text>
           <TextInput
             editable={Boolean(user)}
@@ -307,6 +366,90 @@ export function BudgetScreen() {
               Based on the last 7 days you logged
             </Text>
           </AppCard>
+        </View>
+
+        <View style={styles.section}>
+          <SectionHeader title="Category budgets" />
+          <Text style={[styles.categoryHint, { color: theme.colors.textMuted }]}>
+            Set per-category monthly caps to catch overspending earlier.
+          </Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryScrollContent}>
+            {budgetCategoryNames.map(name => {
+            const spent = categoryBreakdown.find(x => x.name === name)?.amount ?? 0;
+            const savedValue = profile?.categoryBudgets?.[name] ?? 0;
+            const draftRaw = categoryDrafts[name] ?? String(savedValue);
+            const draftValue = Number(draftRaw.replace(/\D/g, '') || '0');
+            const over = spent > savedValue && savedValue > 0;
+            const hasUnsavedChanges = draftValue !== savedValue;
+            const canSaveCategory = Boolean(user) && Number.isFinite(draftValue) && draftValue >= 0 && draftValue <= 10_000_000 && draftValue !== savedValue;
+            const isSavingThis = savingCategory === name;
+            const showLimitMeta = savedValue > 0;
+            return (
+              <AppCard key={name} style={styles.categoryCard}>
+                <View style={styles.categoryRow}>
+                  <Text style={[styles.categoryName, { color: theme.colors.text }]}>{name}</Text>
+                  <Text style={[styles.categorySpent, { color: over ? theme.colors.danger : theme.colors.textMuted }]}>
+                    Spent: {formatCurrency(spent)}
+                  </Text>
+                </View>
+                {showLimitMeta ? (
+                  <Text style={[styles.categoryLimitMeta, { color: over ? theme.colors.danger : theme.colors.textMuted }]}>
+                    Limit: {formatCurrency(savedValue)} {over ? ' • Over limit' : ''}
+                  </Text>
+                ) : (
+                  <Text style={[styles.categoryLimitMeta, { color: theme.colors.textMuted }]}>
+                    No limit set
+                  </Text>
+                )}
+                {hasUnsavedChanges ? (
+                  <Text style={[styles.unsavedMeta, { color: theme.colors.warning }]}>
+                    Unsaved: {formatCurrency(draftValue)}
+                  </Text>
+                ) : null}
+                <View style={styles.categoryInputRow}>
+                  <TextInput
+                    editable={Boolean(user) && !isSavingThis}
+                    keyboardType="number-pad"
+                    onChangeText={text =>
+                      setCategoryDrafts(prev => ({ ...prev, [name]: text.replace(/\D/g, '') }))
+                    }
+                    placeholder="0"
+                    placeholderTextColor={theme.colors.textMuted}
+                    style={[
+                      styles.categoryInput,
+                      {
+                        backgroundColor: theme.colors.surfaceAlt,
+                        borderColor: theme.colors.border,
+                        color: theme.colors.text,
+                      },
+                    ]}
+                    value={draftRaw}
+                  />
+                  <Pressable
+                    disabled={!canSaveCategory || isSavingThis}
+                    onPress={() => handleSaveCategoryBudget(name)}
+                    style={[
+                      styles.categorySaveBtn,
+                      {
+                        backgroundColor:
+                          !canSaveCategory || isSavingThis
+                            ? theme.colors.surfaceAlt
+                            : theme.colors.primary,
+                      },
+                    ]}>
+                    <Text
+                      style={[
+                        styles.categorySaveBtnText,
+                        { color: !canSaveCategory || isSavingThis ? theme.colors.textMuted : '#FFFFFF' },
+                      ]}>
+                      {isSavingThis ? 'Saving...' : 'Save'}
+                    </Text>
+                  </Pressable>
+                </View>
+              </AppCard>
+            );
+            })}
+          </ScrollView>
         </View>
       </AnimatedScreen>
     </ScreenContainer>
@@ -472,5 +615,68 @@ const styles = StyleSheet.create({
   insightDescription: {
     fontSize: 14,
     lineHeight: 20,
+  },
+  categoryHint: {
+    fontSize: 13,
+    lineHeight: 19,
+    marginBottom: spacing.sm,
+  },
+  categoryCard: {
+    marginRight: spacing.md,
+    marginBottom: spacing.sm,
+    padding: spacing.md,
+    width: 250,
+  },
+  categoryScrollContent: {
+    paddingBottom: spacing.sm,
+    paddingRight: spacing.sm,
+  },
+  categoryRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: spacing.xs,
+  },
+  categoryName: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  categorySpent: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  categoryLimitMeta: {
+    fontSize: 11,
+    marginBottom: spacing.sm,
+  },
+  unsavedMeta: {
+    fontSize: 11,
+    marginBottom: spacing.sm,
+    fontWeight: '600',
+  },
+  categoryInputRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  categoryInput: {
+    borderRadius: radius.md,
+    borderWidth: 1,
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '600',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 8,
+  },
+  categorySaveBtn: {
+    borderRadius: radius.md,
+    minHeight: 38,
+    paddingHorizontal: spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  categorySaveBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
 });

@@ -1,6 +1,7 @@
 import React, { memo, useCallback } from 'react';
 import { FlatList, ListRenderItem, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Transaction } from '../types/expense';
+import type { UserCategory } from '../types/category';
 import { useTheme } from '../theme/ThemeContext';
 import { formatExpenseDateLabel, getExpenseColor, getExpenseIcon } from '../utils/expenseDisplay';
 import { EXPENSE_LOAD_FAILED_MESSAGE } from '../utils/expenseFirestoreErrors';
@@ -17,7 +18,10 @@ type Props = {
   selectionMode?: boolean;
   selectedIds?: string[];
   onToggleSelection?: (expenseId: string) => void;
-  onEnterSelectionMode?: (expenseId: string) => void;};
+  onEnterSelectionMode?: (expenseId: string) => void;
+  emptyText?: string;
+  userCategories?: UserCategory[];
+};
 
 function ExpenseListComponent({
   expenses,
@@ -29,6 +33,8 @@ function ExpenseListComponent({
   selectedIds = [],
   onToggleSelection,
   onEnterSelectionMode,
+  emptyText,
+  userCategories,
 }: Props) {
   const { theme } = useTheme();
   const selectedMap = React.useMemo(() => new Set(selectedIds), [selectedIds]);
@@ -41,9 +47,9 @@ function ExpenseListComponent({
         expenseId={item.id}
         amount={item.type === 'expense' ? -item.amount : item.amount}
         category={item.category}
-        Icon={getExpenseIcon(item.category)}
+        Icon={getExpenseIcon(item.category, item.type, userCategories)}
         index={index}
-        merchantColor={getExpenseColor(item.category)}
+        merchantColor={getExpenseColor(item.category, item.type, userCategories)}
         name={item.note || item.category}
         onPressExpense={() => onPressExpense(item)}
         onToggleSelection={onToggleSelection}
@@ -54,7 +60,7 @@ function ExpenseListComponent({
         selectionMode={selectionMode}
       />
     ),
-    [onPressExpense, onToggleSelection, onEnterSelectionMode, selectedMap, selectionMode],
+    [onPressExpense, onToggleSelection, onEnterSelectionMode, selectedMap, selectionMode, userCategories],
   );
 
   if (loading) {
@@ -87,7 +93,7 @@ function ExpenseListComponent({
   if (expenses.length === 0) {
     return (
       <Text style={[styles.hintText, { color: theme.colors.textMuted }]}>
-        No transactions yet. Tap the + button to add your first one.
+        {emptyText ?? 'No transactions yet. Tap the + button to add your first one.'}
       </Text>
     );
   }
@@ -100,7 +106,7 @@ function ExpenseListComponent({
       renderItem={renderItem}
       scrollEnabled={false}
       showsVerticalScrollIndicator={false}
-      windowSize={5}
+      windowSize={11}
       initialNumToRender={10}
       maxToRenderPerBatch={10}
       updateCellsBatchingPeriod={50}

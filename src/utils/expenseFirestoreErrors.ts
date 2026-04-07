@@ -13,9 +13,9 @@ export function logAndNormalizeExpenseLoadError(context: string, err: unknown): 
       : String(err);
 
   if (__DEV__) {
-    console.warn(`[SpendWise][Expenses][${context}]`, technical, err);
+    console.warn(`[HisabWise][Expenses][${context}]`, technical, err);
   } else {
-    console.warn(`[SpendWise][Expenses][${context}] failed`);
+    console.warn(`[HisabWise][Expenses][${context}] failed`);
   }
 
   return EXPENSE_LOAD_FAILED_MESSAGE;

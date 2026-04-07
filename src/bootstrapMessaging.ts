@@ -21,7 +21,7 @@ async function ensureRemoteChannel(): Promise<void> {
     });
   } catch (e) {
     if (__DEV__) {
-      console.warn('[SpendWise][FCM] background ensureRemoteChannel', e);
+      console.warn('[HisabWise][FCM] background ensureRemoteChannel', e);
     }
   }
 }
@@ -29,7 +29,7 @@ async function ensureRemoteChannel(): Promise<void> {
 export function registerBackgroundMessaging(): void {
   if (backgroundHandlerRegistered) {
     if (__DEV__) {
-      console.log('[SpendWise][FCM] Background handler already registered — skip');
+      console.log('[HisabWise][FCM] Background handler already registered — skip');
     }
     return;
   }
@@ -47,7 +47,7 @@ export function registerBackgroundMessaging(): void {
       const raw = remoteMessage.data;
       const data = raw && typeof raw === 'object' ? raw : {};
       const title =
-        (typeof data.title === 'string' && data.title) || 'SpendWise';
+        (typeof data.title === 'string' && data.title) || 'HisabWise';
       const body = typeof data.body === 'string' ? data.body : '';
       if (!body) {
         return;
@@ -63,7 +63,7 @@ export function registerBackgroundMessaging(): void {
       });
     } catch (e) {
       if (__DEV__) {
-        console.warn('[SpendWise][FCM] Background message handler error', e);
+        console.warn('[HisabWise][FCM] Background message handler error', e);
       }
     }
   });

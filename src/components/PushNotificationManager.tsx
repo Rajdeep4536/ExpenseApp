@@ -45,6 +45,8 @@ export function PushNotificationManager() {
   const monthlyBudgetLimit = profile?.monthlyBudgetLimit ?? 0;
   const accountCreatedAt = profile?.createdAt ?? null;
   const knownFcmToken = profile?.fcmToken;
+  const streakDays = profile?.streakDays ?? 0;
+  const lastLoggedDate = profile?.lastLoggedDate ?? null;
 
   const userRef = useRef(user);
   const notificationsRef = useRef(profile?.notifications);
@@ -60,6 +62,8 @@ export function PushNotificationManager() {
     accountCreatedAtMs: null,
     todaySpend: 0,
     topCategory: null,
+    streakDays: 0,
+    lastLoggedDate: null,
   });
   ctxRef.current = {
     lastExpenseAtMs: latestExpenseAtMs,
@@ -70,6 +74,8 @@ export function PushNotificationManager() {
     accountCreatedAtMs: accountCreatedAt,
     todaySpend,
     topCategory,
+    streakDays,
+    lastLoggedDate,
   };
 
   const lastLocalAlertAtRef = useRef(0);
@@ -153,6 +159,24 @@ export function PushNotificationManager() {
 
     return () => sub.remove();
   }, []);
+
+  useEffect(() => {
+    if (!user?.uid || !profile?.notifications || !initialized) {
+      return;
+    }
+    triggerLocalAlertsIfDue();
+  }, [
+    user?.uid,
+    settingsKey,
+    initialized,
+    currentMonthExpenses,
+    todaySpend,
+    categoryBreakdown,
+    expensesCount,
+    latestExpenseAtMs,
+    streakDays,
+    lastLoggedDate,
+  ]);
 
   return null;
 }

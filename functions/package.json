@@ -1,6 +1,6 @@
 {
   "name": "spendwise-functions",
-  "description": "Sample FCM jobs for SpendWise (weekly insight, server-side re-engagement).",
+  "description": "Sample FCM jobs for HisabWise (weekly insight, server-side re-engagement).",
   "engines": {
     "node": "22"
   },

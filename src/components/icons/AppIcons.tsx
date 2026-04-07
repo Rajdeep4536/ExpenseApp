@@ -213,6 +213,24 @@ export const DollarIcon = createIcon(({ color, strokeWidth }) => (
   </>
 ));
 
+export const GiftIcon = createIcon(({ color, strokeWidth }) => (
+  <>
+    <Rect x="3" y="8" width="18" height="13" rx="2" stroke={color} strokeWidth={strokeWidth} />
+    <Path d="M12 8v13" stroke={color} strokeLinecap="round" strokeWidth={strokeWidth} />
+    <Path d="M3 12h18" stroke={color} strokeLinecap="round" strokeWidth={strokeWidth} />
+    <Path d="M12 8H8.5a2.5 2.5 0 1 1 0-5c2 0 3.5 2.3 3.5 5ZM12 8h3.5a2.5 2.5 0 1 0 0-5c-2 0-3.5 2.3-3.5 5Z" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
+  </>
+));
+
+export const GridIcon = createIcon(({ color, strokeWidth }) => (
+  <>
+    <Rect x="3" y="3" width="7" height="7" rx="1.5" stroke={color} strokeWidth={strokeWidth} />
+    <Rect x="14" y="3" width="7" height="7" rx="1.5" stroke={color} strokeWidth={strokeWidth} />
+    <Rect x="3" y="14" width="7" height="7" rx="1.5" stroke={color} strokeWidth={strokeWidth} />
+    <Rect x="14" y="14" width="7" height="7" rx="1.5" stroke={color} strokeWidth={strokeWidth} />
+  </>
+));
+
 export const LockIcon = createIcon(({ color, strokeWidth }) => (
   <>
     <Rect x="3" y="11" width="18" height="11" rx="2" ry="2" stroke={color} strokeWidth={strokeWidth} />
@@ -306,6 +324,24 @@ export const TrashIcon = createIcon(({ color, strokeWidth }) => (
   </>
 ));
 
+export const SearchIcon = createIcon(({ color, strokeWidth }) => (
+  <>
+    <Circle cx="11" cy="11" r="8" stroke={color} strokeWidth={strokeWidth} />
+    <Path d="m21 21-4.3-4.3" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
+  </>
+));
+
+export const FilterIcon = createIcon(({ color, strokeWidth }) => (
+  <Path d="M22 3H2l8 9.46V19l4 2v-8.54z" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
+));
+
+export const XIcon = createIcon(({ color, strokeWidth }) => (
+  <>
+    <Path d="M18 6 6 18" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
+    <Path d="m6 6 12 12" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
+  </>
+));
+
 export const PhoneIcon = createIcon(({ color, strokeWidth }) => (
   <Path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.78.63 2.62a2 2 0 0 1-.45 2.11L8 9.91a16 16 0 0 0 6.09 6.09l1.46-1.29a2 2 0 0 1 2.11-.45c.84.3 1.72.51 2.62.63A2 2 0 0 1 22 16.92z" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
 ));
@@ -324,5 +360,27 @@ export const FileTextIcon = createIcon(({ color, strokeWidth }) => (
     <Path d="M16 13H8" stroke={color} strokeLinecap="round" strokeWidth={strokeWidth} />
     <Path d="M16 17H8" stroke={color} strokeLinecap="round" strokeWidth={strokeWidth} />
     <Path d="M10 9H8" stroke={color} strokeLinecap="round" strokeWidth={strokeWidth} />
+  </>
+));
+
+/** PDF / financial report: document with folded corner + mini bar chart */
+export const PdfReportIcon = createIcon(({ color, strokeWidth }) => (
+  <>
+    <Path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
+    <Path d="M14 2v6h6" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
+    <Path d="M8 18v-4M10.5 18v-7M13 18v-5" stroke={color} strokeLinecap="round" strokeWidth={strokeWidth} />
+    <Path d="M7 20h6" stroke={color} strokeLinecap="round" strokeWidth={strokeWidth} />
+  </>
+));
+
+export const WifiOffIcon = createIcon(({ color, strokeWidth }) => (
+  <>
+    <Path d="M12 20h.01" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth + 1} />
+    <Path d="M8.5 16.429a5 5 0 0 1 7 0" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
+    <Path d="M5 12.859a10 10 0 0 1 5.17-2.69" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
+    <Path d="M13.83 10.17A10 10 0 0 1 19 12.86" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
+    <Path d="M2 8.82a15 15 0 0 1 4.17-2.65" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
+    <Path d="M17.83 6.17A15 15 0 0 1 22 8.82" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
+    <Path d="m2 2 20 20" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
   </>
 ));

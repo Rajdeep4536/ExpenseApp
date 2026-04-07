@@ -1,4 +1,4 @@
-# SpendWise Setup & Development Guide
+# HisabWise Setup & Development Guide
 
 ## 🚀 Quick Start
 
@@ -13,7 +13,7 @@
 
 ```bash
 # Clone or navigate to the project directory
-cd SpendWise
+cd HisabWise
 
 # Install dependencies
 npm install
@@ -36,7 +36,7 @@ npm run ios
 ## 📁 Project Structure
 
 ```
-SpendWise/
+HisabWise/
 ├── src/
 │   ├── components/              # Reusable UI components
 │   │   ├── AnimatedScreen.tsx
@@ -333,8 +333,8 @@ npx react-native log-ios
 
 ```bash
 # Build using Xcode or
-xcodebuild -workspace ios/SpendWise.xcworkspace \
-           -scheme SpendWise \
+xcodebuild -workspace ios/HisabWise.xcworkspace \
+           -scheme HisabWise \
            -configuration Release
 ```
 

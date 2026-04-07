@@ -64,6 +64,20 @@ function todayKey(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+function parseDateKey(value: string | null | undefined): Date | null {
+  if (!value || typeof value !== 'string') return null;
+  const [y, m, d] = value.split('-').map(Number);
+  if (!y || !m || !d) return null;
+  return new Date(y, m - 1, d);
+}
+
+function dayDiff(from: Date, to: Date): number {
+  const ms = 24 * 60 * 60 * 1000;
+  const a = Date.UTC(from.getFullYear(), from.getMonth(), from.getDate());
+  const b = Date.UTC(to.getFullYear(), to.getMonth(), to.getDate());
+  return Math.round((b - a) / ms);
+}
+
 /** True if the current local hour is >= 22 (10 PM). */
 function isAfter10PM(): boolean {
   return new Date().getHours() >= 22;
@@ -139,7 +153,7 @@ async function ensureChannels(): Promise<void> {
     ]);
   } catch (e) {
     if (__DEV__) {
-      console.warn('[SpendWise][FCM] ensureChannels failed', e);
+      console.warn('[HisabWise][FCM] ensureChannels failed', e);
     }
   }
 }
@@ -151,7 +165,7 @@ async function requestMessagingPermissionSafe(): Promise<void> {
     await messaging().requestPermission();
   } catch (e) {
     if (__DEV__) {
-      console.warn('[SpendWise][FCM] messaging.requestPermission', e);
+      console.warn('[HisabWise][FCM] messaging.requestPermission', e);
     }
   }
 }
@@ -173,7 +187,7 @@ export async function requestNotificationPermission(): Promise<boolean> {
       }
     } catch (e) {
       if (__DEV__) {
-        console.warn('[SpendWise][FCM] POST_NOTIFICATIONS request failed', e);
+        console.warn('[HisabWise][FCM] POST_NOTIFICATIONS request failed', e);
       }
       return false;
     }
@@ -187,7 +201,7 @@ export async function requestNotificationPermission(): Promise<boolean> {
       settings.authorizationStatus === AuthorizationStatus.PROVISIONAL;
   } catch (e) {
     if (__DEV__) {
-      console.warn('[SpendWise][FCM] notifee.requestPermission failed', e);
+      console.warn('[HisabWise][FCM] notifee.requestPermission failed', e);
     }
   }
 
@@ -221,7 +235,7 @@ export async function displayRemoteNotification(
     const data = remoteMessage.data && typeof remoteMessage.data === 'object' ? remoteMessage.data : {};
     const title =
       remoteMessage.notification?.title ??
-      (typeof data.title === 'string' ? data.title : 'SpendWise');
+      (typeof data.title === 'string' ? data.title : 'HisabWise');
     const body =
       remoteMessage.notification?.body ?? (typeof data.body === 'string' ? data.body : '');
 
@@ -230,7 +244,7 @@ export async function displayRemoteNotification(
     }
 
     await notifee.displayNotification({
-      title: typeof title === 'string' ? title : 'SpendWise',
+      title: typeof title === 'string' ? title : 'HisabWise',
       body,
       data: data as Record<string, string | number | object>,
       android: {
@@ -245,7 +259,7 @@ export async function displayRemoteNotification(
     });
   } catch (e) {
     if (__DEV__) {
-      console.warn('[SpendWise][FCM] displayRemoteNotification failed', e);
+      console.warn('[HisabWise][FCM] displayRemoteNotification failed', e);
     }
   }
 }
@@ -262,16 +276,16 @@ export function attachForegroundMessagingListener(): void {
         await displayRemoteNotification(remoteMessage);
       } catch (e) {
         if (__DEV__) {
-          console.warn('[SpendWise][FCM] onMessage handler error', e);
+          console.warn('[HisabWise][FCM] onMessage handler error', e);
         }
       }
     });
     if (__DEV__) {
-      console.log('[SpendWise][FCM] Foreground onMessage attached');
+      console.log('[HisabWise][FCM] Foreground onMessage attached');
     }
   } catch (e) {
     if (__DEV__) {
-      console.warn('[SpendWise][FCM] attachForegroundMessagingListener failed', e);
+      console.warn('[HisabWise][FCM] attachForegroundMessagingListener failed', e);
     }
   }
 }
@@ -281,12 +295,12 @@ export function detachForegroundMessagingListener(): void {
     foregroundUnsubscribe?.();
   } catch (e) {
     if (__DEV__) {
-      console.warn('[SpendWise][FCM] detachForegroundMessagingListener', e);
+      console.warn('[HisabWise][FCM] detachForegroundMessagingListener', e);
     }
   } finally {
     foregroundUnsubscribe = null;
     if (__DEV__) {
-      console.log('[SpendWise][FCM] Foreground onMessage detached');
+      console.log('[HisabWise][FCM] Foreground onMessage detached');
     }
   }
 }
@@ -311,11 +325,11 @@ export async function scheduleDailyExpenseReminder(
     return;
   }
 
-  const h = Math.min(23, Math.max(0, Math.floor(hourLocal)));
+  const h = Math.min(23, Math.max(0, Math.floor(Number.isFinite(hourLocal) ? hourLocal : 19)));
   const scheduleKey = `daily:${h}`;
   if (lastDailyScheduleKey === scheduleKey) {
     if (__DEV__) {
-      console.log('[SpendWise][FCM] Daily trigger unchanged — skip reschedule');
+      console.log('[HisabWise][FCM] Daily trigger unchanged — skip reschedule');
     }
     return;
   }
@@ -350,11 +364,11 @@ export async function scheduleDailyExpenseReminder(
     );
     lastDailyScheduleKey = scheduleKey;
     if (__DEV__) {
-      console.log('[SpendWise][FCM] Daily reminder scheduled', scheduleKey);
+      console.log('[HisabWise][FCM] Daily reminder scheduled', scheduleKey);
     }
   } catch (e) {
     if (__DEV__) {
-      console.warn('[SpendWise][FCM] scheduleDailyExpenseReminder failed', e);
+      console.warn('[HisabWise][FCM] scheduleDailyExpenseReminder failed', e);
     }
   }
 }
@@ -371,7 +385,7 @@ async function registerFcmToken(
         await messaging().registerDeviceForRemoteMessages();
       } catch (e) {
         if (__DEV__) {
-          console.warn('[SpendWise][FCM] registerDeviceForRemoteMessages', e);
+          console.warn('[HisabWise][FCM] registerDeviceForRemoteMessages', e);
         }
       }
     }
@@ -382,7 +396,7 @@ async function registerFcmToken(
       token = typeof t === 'string' && t.length > 0 ? t : null;
     } catch (e) {
       if (__DEV__) {
-        console.warn('[SpendWise][FCM] getToken failed', e);
+        console.warn('[HisabWise][FCM] getToken failed', e);
       }
       return null;
     }
@@ -393,7 +407,7 @@ async function registerFcmToken(
 
     if (knownFirestoreToken === token) {
       if (__DEV__) {
-        console.log('[SpendWise][FCM] Token matches Firestore — skip write');
+        console.log('[HisabWise][FCM] Token matches Firestore — skip write');
       }
       return token;
     }
@@ -402,13 +416,13 @@ async function registerFcmToken(
       await updateUserFcmToken(userId, token);
     } catch (e) {
       if (__DEV__) {
-        console.warn('[SpendWise][FCM] updateUserFcmToken failed', e);
+        console.warn('[HisabWise][FCM] updateUserFcmToken failed', e);
       }
     }
     return token;
   } catch (e) {
     if (__DEV__) {
-      console.warn('[SpendWise][FCM] registerFcmToken unexpected error', e);
+      console.warn('[HisabWise][FCM] registerFcmToken unexpected error', e);
     }
     return null;
   }
@@ -422,18 +436,18 @@ export function subscribeToTokenRefresh(userId: string): () => void {
           return;
         }
         if (__DEV__) {
-          console.log('[SpendWise][FCM] onTokenRefresh');
+          console.log('[HisabWise][FCM] onTokenRefresh');
         }
         await updateUserFcmToken(userId, newToken);
       } catch (e) {
         if (__DEV__) {
-          console.warn('[SpendWise][FCM] onTokenRefresh save failed', e);
+          console.warn('[HisabWise][FCM] onTokenRefresh save failed', e);
         }
       }
     });
   } catch (e) {
     if (__DEV__) {
-      console.warn('[SpendWise][FCM] onTokenRefresh subscribe failed', e);
+      console.warn('[HisabWise][FCM] onTokenRefresh subscribe failed', e);
     }
     return () => {};
   }
@@ -500,7 +514,7 @@ async function maybeDailySummaryAlert(
     await incrementDailyNotifCount(userId);
   } catch (e) {
     if (__DEV__) {
-      console.warn('[SpendWise][FCM] daily summary alert failed', e);
+      console.warn('[HisabWise][FCM] daily summary alert failed', e);
     }
   }
 }
@@ -568,7 +582,7 @@ async function maybeBudgetLocalAlert(
     await incrementDailyNotifCount(userId);
   } catch (e) {
     if (__DEV__) {
-      console.warn('[SpendWise][FCM] budget local alert failed', e);
+      console.warn('[HisabWise][FCM] budget local alert failed', e);
     }
   }
 }
@@ -647,7 +661,7 @@ async function maybeInactivityLocalAlert(
     await incrementDailyNotifCount(userId);
   } catch (e) {
     if (__DEV__) {
-      console.warn('[SpendWise][FCM] inactivity local alert failed', e);
+      console.warn('[HisabWise][FCM] inactivity local alert failed', e);
     }
   }
 }
@@ -703,7 +717,99 @@ async function maybeSavingTipAlert(
     await incrementDailyNotifCount(userId);
   } catch (e) {
     if (__DEV__) {
-      console.warn('[SpendWise][FCM] saving tip alert failed', e);
+      console.warn('[HisabWise][FCM] saving tip alert failed', e);
+    }
+  }
+}
+
+/**
+ * Streak celebration: congratulate when user hits meaningful milestones.
+ * Fires once per milestone per day.
+ */
+async function maybeStreakMilestoneAlert(
+  userId: string,
+  settings: NotificationSettings,
+  streakDays: number,
+): Promise<void> {
+  if (!settings.pushEnabled || !settings.expenseReminders) return;
+  if (streakDays <= 0) return;
+  const milestones = [3, 7, 14, 21, 30, 45, 60, 90];
+  if (!milestones.includes(streakDays)) return;
+  if (!(await canSendLocalNotification(userId))) return;
+
+  const key = `spendwise:streak-milestone:${userId}:${streakDays}:${todayKey()}`;
+  const done = await AsyncStorage.getItem(key);
+  if (done) return;
+
+  try {
+    await ensureChannels();
+    const milestoneBody =
+      streakDays >= 60
+        ? `${streakDays} days strong! Your money discipline is elite.`
+        : streakDays >= 30
+          ? `${streakDays}-day streak unlocked. Real consistency, real progress.`
+          : `${streakDays}-day streak! Keep the habit alive with one quick log daily.`;
+    await notifee.displayNotification({
+      id: `streak-milestone-${userId}-${streakDays}-${todayKey()}`,
+      title: 'Streak unlocked 🔥',
+      body: milestoneBody,
+      android: {
+        channelId: CHANNEL_ALERTS,
+        pressAction: { id: 'default' },
+      },
+      ios: { sound: 'default' },
+    });
+    await AsyncStorage.setItem(key, '1');
+    await incrementDailyNotifCount(userId);
+  } catch (e) {
+    if (__DEV__) {
+      console.warn('[HisabWise][FCM] streak milestone alert failed', e);
+    }
+  }
+}
+
+/**
+ * Streak risk reminder: if user has a streak and hasn't logged today yet.
+ * Fires in evening window, once/day.
+ */
+async function maybeStreakRiskAlert(
+  userId: string,
+  settings: NotificationSettings,
+  streakDays: number,
+  lastLoggedDate: string | null,
+): Promise<void> {
+  if (!settings.pushEnabled || !settings.expenseReminders) return;
+  if (streakDays < 2 || !lastLoggedDate) return;
+  if (!isInDailySummaryWindow()) return;
+  if (!(await canSendLocalNotification(userId))) return;
+
+  const last = parseDateKey(lastLoggedDate);
+  if (!last) return;
+  const today = new Date();
+  const diff = dayDiff(last, today);
+  if (diff !== 1) return;
+
+  const key = `spendwise:streak-risk:${userId}:${todayKey()}`;
+  const done = await AsyncStorage.getItem(key);
+  if (done) return;
+
+  try {
+    await ensureChannels();
+    await notifee.displayNotification({
+      id: `streak-risk-${userId}-${todayKey()}`,
+      title: 'Protect your streak 💪',
+      body: `You are on a ${streakDays}-day streak. Add one entry today to keep the momentum.`,
+      android: {
+        channelId: CHANNEL_DAILY,
+        pressAction: { id: 'default' },
+      },
+      ios: { sound: 'default' },
+    });
+    await AsyncStorage.setItem(key, '1');
+    await incrementDailyNotifCount(userId);
+  } catch (e) {
+    if (__DEV__) {
+      console.warn('[HisabWise][FCM] streak risk alert failed', e);
     }
   }
 }
@@ -721,6 +827,8 @@ export type PushSyncContext = {
   todaySpend: number;
   /** Name of the top spending category this month, or null if no data. */
   topCategory: string | null;
+  streakDays: number;
+  lastLoggedDate: string | null;
 };
 
 /**
@@ -741,14 +849,14 @@ export async function syncPushInfrastructure(
         await messaging().deleteToken();
       } catch (e) {
         if (__DEV__) {
-          console.warn('[SpendWise][FCM] deleteToken (disabled push)', e);
+          console.warn('[HisabWise][FCM] deleteToken (disabled push)', e);
         }
       }
       try {
         await updateUserFcmToken(userId, null);
       } catch (e) {
         if (__DEV__) {
-          console.warn('[SpendWise][FCM] clear token failed', e);
+          console.warn('[HisabWise][FCM] clear token failed', e);
         }
       }
       return;
@@ -761,7 +869,7 @@ export async function syncPushInfrastructure(
         await updateUserFcmToken(userId, null);
       } catch (e) {
         if (__DEV__) {
-          console.warn('[SpendWise][FCM] clear token after permission denied', e);
+          console.warn('[HisabWise][FCM] clear token after permission denied', e);
         }
       }
       return;
@@ -771,7 +879,7 @@ export async function syncPushInfrastructure(
     await scheduleDailyExpenseReminder(settings.reminderHourLocal, settings.expenseReminders);
   } catch (e) {
     if (__DEV__) {
-      console.warn('[SpendWise][FCM] syncPushInfrastructure failed', e);
+      console.warn('[HisabWise][FCM] syncPushInfrastructure failed', e);
     }
   }
 }
@@ -798,6 +906,8 @@ export async function runLocalEngagementAlerts(
     await maybeDailySummaryAlert(userId, settings, ctx.todaySpend, ctx.topCategory);
     await maybeBudgetLocalAlert(userId, settings, ctx.currentMonthSpend, ctx.monthlyBudgetLimit);
     await maybeSavingTipAlert(userId, settings, ctx.currentMonthSpend, ctx.monthlyBudgetLimit);
+    await maybeStreakMilestoneAlert(userId, settings, ctx.streakDays);
+    await maybeStreakRiskAlert(userId, settings, ctx.streakDays, ctx.lastLoggedDate);
     await maybeInactivityLocalAlert(userId, settings, {
       lastExpenseAtMs: ctx.lastExpenseAtMs,
       expensesInitialized: ctx.expensesInitialized,
@@ -806,7 +916,7 @@ export async function runLocalEngagementAlerts(
     });
   } catch (e) {
     if (__DEV__) {
-      console.warn('[SpendWise][FCM] runLocalEngagementAlerts failed', e);
+      console.warn('[HisabWise][FCM] runLocalEngagementAlerts failed', e);
     }
   }
 }
@@ -829,14 +939,14 @@ export async function teardownPushNotifications(userId: string): Promise<void> {
     await messaging().deleteToken();
   } catch (e) {
     if (__DEV__) {
-      console.warn('[SpendWise][FCM] deleteToken on teardown', e);
+      console.warn('[HisabWise][FCM] deleteToken on teardown', e);
     }
   }
   try {
     await updateUserFcmToken(userId, null);
   } catch (e) {
     if (__DEV__) {
-      console.warn('[SpendWise][FCM] clear token on teardown', e);
+      console.warn('[HisabWise][FCM] clear token on teardown', e);
     }
   }
 }

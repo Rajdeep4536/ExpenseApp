@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeContext';
+import { OfflineBanner } from './OfflineBanner';
 
 type Props = PropsWithChildren<{
   contentStyle?: ViewStyle;
@@ -21,6 +22,7 @@ export function ScreenContainer({ children, contentStyle, scrollViewRef }: Props
 
   return (
     <SafeAreaView edges={['top']} style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
+      <OfflineBanner />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 40 : 20}

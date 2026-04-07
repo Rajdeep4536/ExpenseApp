@@ -14,6 +14,8 @@ import { HelpSupportScreen } from '../screens/profile/HelpSupportScreen';
 import { NotificationsSettingsScreen } from '../screens/profile/NotificationsSettingsScreen';
 import { PrivacyScreen } from '../screens/profile/PrivacyScreen';
 import { ProfileInformationScreen } from '../screens/profile/ProfileInformationScreen';
+import { MonthlyStoryScreen } from '../screens/profile/MonthlyStoryScreen';
+import { ReferralInviteScreen } from '../screens/profile/ReferralInviteScreen';
 import { useAuth } from '../context/AuthContext';
 import { AppReadyGate } from '../context/AppReadyContext';
 import { initializeExpenseStore, resetExpenseStore } from '../store/expenseStore';
@@ -34,6 +36,8 @@ export type RootTabParamList = {
   ProfilePrivacy: undefined;
   ProfileExport: undefined;
   ProfileHelp: undefined;
+  ProfileMonthlyStory: undefined;
+  ProfileReferrals: undefined;
 };
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
@@ -93,6 +97,8 @@ export function AppNavigator() {
           <Tab.Screen component={PrivacyScreen} name="ProfilePrivacy" options={{ headerShown: false }} />
           <Tab.Screen component={ExportDataScreen} name="ProfileExport" options={{ headerShown: false }} />
           <Tab.Screen component={HelpSupportScreen} name="ProfileHelp" options={{ headerShown: false }} />
+          <Tab.Screen component={MonthlyStoryScreen} name="ProfileMonthlyStory" options={{ headerShown: false }} />
+          <Tab.Screen component={ReferralInviteScreen} name="ProfileReferrals" options={{ headerShown: false }} />
         </Tab.Navigator>
       </AppReadyGate>
     </Fragment>

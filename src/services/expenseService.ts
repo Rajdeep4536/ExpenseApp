@@ -7,10 +7,10 @@ import {
   FirestoreExpenseDocument,
   Transaction,
   TransactionInput,
-  TransactionQueryResult,
   FirestoreTransactionDocument,
 } from '../types/expense';
 import { parseExpenseDate, toExpenseDate } from '../utils/expenseDisplay';
+import { sortExpensesByDate } from '../utils/expenseAnalytics';
 
 const EXPENSES_COLLECTION = 'expenses';
 const DEFAULT_LIMIT = 20;
@@ -290,6 +290,29 @@ export const getAllExpenses = async (
 };
 
 /**
+ * Paginates all rows for `userId` from the `expenses` collection (same source as the live store).
+ * Note: Firestore path is top-level `expenses` with `userId` field, not `users/{id}/transactions`.
+ */
+export const fetchAllTransactionsForUser = async (userId: string): Promise<Transaction[]> => {
+  if (!userId.trim()) {
+    throw new Error('User is not authenticated.');
+  }
+
+  let lastVisible: FirebaseFirestoreTypes.QueryDocumentSnapshot<FirebaseFirestoreTypes.DocumentData> | null = null;
+  let hasMore = true;
+  const list: Transaction[] = [];
+
+  while (hasMore) {
+    const page = await getAllExpenses(userId, 500, lastVisible ?? undefined);
+    list.push(...(page.expenses as Transaction[]));
+    lastVisible = page.lastVisible;
+    hasMore = page.hasMore && Boolean(page.lastVisible);
+  }
+
+  return sortExpensesByDate(list);
+};
+
+/**
  * Single Firestore listener: all expenses for this user (newest first after sort), capped for client memory.
  * Query uses only `where('userId','==',…)` so no composite index is required.
  */
@@ -312,7 +335,7 @@ export const subscribeToUserExpenses = (
         const mapped = snapshot.docs.map(mapExpenseDocument);
         const sorted = sortExpensesByCreatedAtDesc(mapped);
         if (__DEV__) {
-          console.log('[SpendWise][Expenses] Fetched expenses:', sorted.length, 'User ID:', userId);
+          console.log('[HisabWise][Expenses] Fetched expenses:', sorted.length, 'User ID:', userId);
         }
         onUpdate(sorted as Expense[]);
       },

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, StyleSheet, Text, View, ActivityIndicator } from 'react-native';
+import { StyleSheet, Text, View, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { AnimatedScreen } from '../../components/AnimatedScreen';
 import { useBackToProfileOnHardwareBack } from './useBackToProfileOnHardwareBack';
@@ -14,10 +14,14 @@ import { updateUserProfile } from '../../services/profileService';
 import { useTheme } from '../../theme/ThemeContext';
 import { radius, spacing } from '../../theme/theme';
 import { useUserProfile } from './useUserProfile';
+import { useFeedback } from '../../feedback/FeedbackProvider';
+import { useNetworkGuard } from '../../hooks/useNetworkGuard';
 
 export function ProfileInformationScreen() {
   const navigation = useNavigation<any>();
   const { theme } = useTheme();
+  const { showError, showSuccess } = useFeedback();
+  const { requireNetwork } = useNetworkGuard();
   useBackToProfileOnHardwareBack();
   const { error, loading, profile, user } = useUserProfile();
   const [name, setName] = useState('');
@@ -57,27 +61,28 @@ export function ProfileInformationScreen() {
     if (!user) {
       return;
     }
+    if (!requireNetwork()) return;
 
     // Validation
     if (!name.trim()) {
-      Alert.alert('Validation Error', 'Name is required.');
+      showError('Name is required.');
       return;
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!email.trim() || !emailRegex.test(email.trim())) {
-      Alert.alert('Validation Error', 'Please enter a valid email address.');
+      showError('Please enter a valid email address.');
       return;
     }
 
     try {
       setIsSaving(true);
       await updateUserProfile(user, {
-        email,
-        name,
-        phone,
+        email: email.trim(),
+        name: name.trim(),
+        phone: phone.trim(),
       });
-      Alert.alert('Profile updated', 'Your changes have been saved successfully.');
+      showSuccess('Profile updated successfully.');
       navigation.navigate('Profile');
     } catch (saveError: any) {
       console.error('Error saving profile:', saveError);
@@ -85,14 +90,14 @@ export function ProfileInformationScreen() {
         saveError?.code === 'auth/requires-recent-login'
           ? 'For security, please log in again before updating your email address.'
           : saveError?.message ?? 'Your profile could not be updated right now.';
-      Alert.alert('Unable to save', message);
+      showError(message);
     } finally {
       setIsSaving(false);
     }
   };
 
   if (!user) {
-    return;
+    return null;
   }
 
   return (
@@ -114,7 +119,7 @@ export function ProfileInformationScreen() {
           <ProfileHeader
             caption={loading ? 'Loading profile...' : 'Account details'}
             email={profile?.email ?? user?.email ?? 'No email available'}
-            name={profile?.name ?? 'SpendWise User'}
+            name={profile?.name ?? 'HisabWise User'}
           />
         </AppCard>
 

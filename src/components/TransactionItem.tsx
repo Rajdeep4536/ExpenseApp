@@ -173,6 +173,7 @@ export const TransactionItem = React.memo(
   TransactionItemComponent,
   (prev, next) =>
     prev.expenseId === next.expenseId &&
+    prev.index === next.index &&
     prev.isSelected === next.isSelected &&
     prev.selectionMode === next.selectionMode &&
     prev.amount === next.amount &&

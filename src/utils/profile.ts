@@ -30,11 +30,11 @@ export const getProfileNameFromUser = (
     }
   }
 
-  return 'SpendWise User';
+  return 'HisabWise User';
 };
 
 export const getProfileInitials = (name?: string, email?: string | null) => {
-  const source = (name?.trim() || email?.trim() || 'SpendWise').replace(/[^a-zA-Z0-9 ]/g, ' ');
+  const source = (name?.trim() || email?.trim() || 'HisabWise').replace(/[^a-zA-Z0-9 ]/g, ' ');
   const parts = source.split(' ').filter(Boolean).slice(0, 2);
 
   if (parts.length === 0) {
